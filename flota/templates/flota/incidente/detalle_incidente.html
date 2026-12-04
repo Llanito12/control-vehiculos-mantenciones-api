@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block titulo %}Incidente #{{ incidente.pk }}{% endblock %}
+{% block contenido %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'listado_incidentes' %}">Incidentes</a></li>
+    <li class="breadcrumb-item active">#{{ incidente.pk }}</li>
+</ol></nav>
+<div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between">
+        <h4 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Incidente #{{ incidente.pk }} · {{ incidente.get_tipo_display }}</h4>
+        {% if incidente.resuelto %}<span class="badge bg-success">Resuelto</span>{% else %}<span class="badge bg-secondary">Abierto</span>{% endif %}
+    </div>
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-3">Vehículo</dt><dd class="col-sm-9"><a href="{% url 'detalle_vehiculo' incidente.vehiculo.pk %}">{{ incidente.vehiculo }}</a></dd>
+            <dt class="col-sm-3">Conductor</dt><dd class="col-sm-9">{% if incidente.conductor %}<a href="{% url 'detalle_conductor' incidente.conductor.pk %}">{{ incidente.conductor }}</a>{% else %}—{% endif %}</dd>
+            <dt class="col-sm-3">Gravedad</dt><dd class="col-sm-9">{{ incidente.get_gravedad_display }}</dd>
+            <dt class="col-sm-3">Fecha</dt><dd class="col-sm-9">{{ incidente.fecha|date:'d/m/Y' }}</dd>
+            <dt class="col-sm-3">Lugar</dt><dd class="col-sm-9">{{ incidente.lugar|default:'—' }}</dd>
+            <dt class="col-sm-3">Descripción</dt><dd class="col-sm-9">{{ incidente.descripcion|linebreaksbr }}</dd>
+            <dt class="col-sm-3">Resolución</dt><dd class="col-sm-9">{{ incidente.fecha_resolucion|date:'d/m/Y'|default:'Pendiente' }}</dd>
+        </dl>
+        <a href="{% url 'listado_incidentes' %}" class="btn btn-info"><i class="bi bi-arrow-left"></i> Volver</a>
+        <a href="{% url 'actualizar_incidente' incidente.pk %}" class="btn btn-success"><i class="bi bi-pencil-fill"></i> Editar</a>
+        {% if user.is_staff %}<a href="{% url 'eliminar_incidente' incidente.pk %}" class="btn btn-danger"><i class="bi bi-trash3-fill"></i> Eliminar</a>{% endif %}
+    </div>
+</div>
+{% endblock %}

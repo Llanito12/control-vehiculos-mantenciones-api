@@ -1,0 +1,50 @@
+[
+    {
+        "model": "flota.taller",
+        "pk": 1,
+        "fields": {
+            "rut": "76345678-1",
+            "nombre": "Automotriz Los Andes",
+            "especialidad": "Mecánica general",
+            "direccion": "Av. Independencia 1450",
+            "comuna": "Independencia",
+            "telefono": "+56227351200",
+            "email": "contacto@automotrizandes.cl",
+            "habilitado": true,
+            "created_at": "2026-11-01T09:00:00Z",
+            "updated_at": "2026-11-01T09:00:00Z"
+        }
+    },
+    {
+        "model": "flota.taller",
+        "pk": 2,
+        "fields": {
+            "rut": "77112233-7",
+            "nombre": "Frenos y Embragues Sur",
+            "especialidad": "Frenos, embragues y suspensión",
+            "direccion": "Gran Avenida 5520",
+            "comuna": "San Miguel",
+            "telefono": "+56225561890",
+            "email": "ventas@frenossur.cl",
+            "habilitado": true,
+            "created_at": "2026-11-01T09:00:00Z",
+            "updated_at": "2026-11-01T09:00:00Z"
+        }
+    },
+    {
+        "model": "flota.taller",
+        "pk": 3,
+        "fields": {
+            "rut": "76998877-7",
+            "nombre": "Electro Diesel Maipú",
+            "especialidad": "Electricidad y diésel",
+            "direccion": "Av. Pajaritos 2780",
+            "comuna": "Maipú",
+            "telefono": "+56227449011",
+            "email": "taller@electrodiesel.cl",
+            "habilitado": true,
+            "created_at": "2026-11-01T09:00:00Z",
+            "updated_at": "2026-11-01T09:00:00Z"
+        }
+    }
+]

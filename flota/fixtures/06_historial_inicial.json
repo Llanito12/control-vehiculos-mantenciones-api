@@ -1,0 +1,62 @@
+[
+    {
+        "model": "flota.historialestado",
+        "pk": 1,
+        "fields": {
+            "vehiculo": 1,
+            "estado_anterior": "",
+            "estado_nuevo": "DISPONIBLE",
+            "motivo": "Registro inicial del vehículo en la flota (carga inicial).",
+            "usuario": null,
+            "fecha": "2026-11-01T09:00:00Z"
+        }
+    },
+    {
+        "model": "flota.historialestado",
+        "pk": 2,
+        "fields": {
+            "vehiculo": 2,
+            "estado_anterior": "",
+            "estado_nuevo": "DISPONIBLE",
+            "motivo": "Registro inicial del vehículo en la flota (carga inicial).",
+            "usuario": null,
+            "fecha": "2026-11-01T09:00:00Z"
+        }
+    },
+    {
+        "model": "flota.historialestado",
+        "pk": 3,
+        "fields": {
+            "vehiculo": 3,
+            "estado_anterior": "",
+            "estado_nuevo": "DISPONIBLE",
+            "motivo": "Registro inicial del vehículo en la flota (carga inicial).",
+            "usuario": null,
+            "fecha": "2026-11-01T09:00:00Z"
+        }
+    },
+    {
+        "model": "flota.historialestado",
+        "pk": 4,
+        "fields": {
+            "vehiculo": 4,
+            "estado_anterior": "",
+            "estado_nuevo": "DISPONIBLE",
+            "motivo": "Registro inicial del vehículo en la flota (carga inicial).",
+            "usuario": null,
+            "fecha": "2026-11-01T09:00:00Z"
+        }
+    },
+    {
+        "model": "flota.historialestado",
+        "pk": 5,
+        "fields": {
+            "vehiculo": 5,
+            "estado_anterior": "",
+            "estado_nuevo": "DISPONIBLE",
+            "motivo": "Registro inicial del vehículo en la flota (carga inicial).",
+            "usuario": null,
+            "fecha": "2026-11-01T09:00:00Z"
+        }
+    }
+]

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block titulo %}Talleres{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3><i class="bi bi-shop"></i> Talleres</h3>
+    <a href="{% url 'crear_taller' %}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Agregar taller</a>
+</div>
+<div class="card shadow-sm"><div class="card-body">
+<table class="table table-striped table-hover" id="tabla">
+    <thead><tr><th>Nombre</th><th>RUT</th><th>Comuna</th><th>Teléfono</th><th>Mantenciones</th><th>Facturado</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+        {% for t in object_list %}
+        <tr>
+            <td>{{ t.nombre }}</td>
+            <td>{{ t.rut }}</td>
+            <td>{{ t.comuna }}</td>
+            <td>{{ t.telefono }}</td>
+            <td>{{ t.cantidad }}</td>
+            <td data-order="{{ t.gasto|default:0 }}">${{ t.gasto|default:0|intcomma }}</td>
+            <td>{% if t.habilitado %}<span class="badge bg-success">Habilitado</span>{% else %}<span class="badge bg-secondary">Deshabilitado</span>{% endif %}</td>
+            <td>{% include 'flota/comun/acciones.html' with objeto=t detalle='detalle_taller' editar='actualizar_taller' eliminar='eliminar_taller' %}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div></div>
+{% endblock %}
+{% block script %}{% include 'flota/comun/datatable.html' %}{% endblock %}

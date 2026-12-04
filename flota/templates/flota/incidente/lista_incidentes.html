@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block titulo %}Incidentes{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3><i class="bi bi-exclamation-triangle"></i> Incidentes</h3>
+    <a href="{% url 'crear_incidente' %}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Registrar incidente</a>
+</div>
+<div class="card shadow-sm"><div class="card-body">
+<table class="table table-striped table-hover" id="tabla">
+    <thead><tr><th>N°</th><th>Fecha</th><th>Vehículo</th><th>Conductor</th><th>Tipo</th><th>Gravedad</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+        {% for i in object_list %}
+        <tr>
+            <td>{{ i.id }}</td>
+            <td data-order="{{ i.fecha|date:'Y-m-d' }}">{{ i.fecha|date:'d/m/Y' }}</td>
+            <td>{{ i.vehiculo.patente }}</td>
+            <td>{{ i.conductor|default:'—' }}</td>
+            <td>{{ i.get_tipo_display }}</td>
+            <td>{% if i.gravedad == 'GRAVE' %}<span class="badge bg-danger">Grave</span>{% elif i.gravedad == 'MODERADA' %}<span class="badge bg-warning text-dark">Moderada</span>{% else %}<span class="badge bg-info">Leve</span>{% endif %}</td>
+            <td>{% if i.resuelto %}<span class="badge bg-success">Resuelto</span>{% else %}<span class="badge bg-secondary">Abierto</span>{% endif %}</td>
+            <td>{% include 'flota/comun/acciones.html' with objeto=i detalle='detalle_incidente' editar='actualizar_incidente' eliminar='eliminar_incidente' %}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div></div>
+{% endblock %}
+{% block script %}{% include 'flota/comun/datatable.html' %}{% endblock %}

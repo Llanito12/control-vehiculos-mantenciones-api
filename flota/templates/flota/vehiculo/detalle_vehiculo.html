@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block titulo %}Vehículo {{ vehiculo.patente }}{% endblock %}
+{% block contenido %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'listado_vehiculos' %}">Vehículos</a></li>
+    <li class="breadcrumb-item active">{{ vehiculo.patente }}</li>
+</ol></nav>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="bi bi-car-front"></i> {{ vehiculo.patente }} · {{ vehiculo.marca }} {{ vehiculo.modelo }}</h4>
+                {% include 'flota/comun/badge_estado.html' with estado=vehiculo.estado %}
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Tipo</dt><dd class="col-sm-7">{{ vehiculo.tipo }}</dd>
+                    <dt class="col-sm-5">Año / Color</dt><dd class="col-sm-7">{{ vehiculo.anio }} / {{ vehiculo.color|default:'—' }}</dd>
+                    <dt class="col-sm-5">Kilometraje</dt><dd class="col-sm-7">{{ vehiculo.kilometraje|intcomma }} km</dd>
+                    <dt class="col-sm-5">Revisión técnica</dt><dd class="col-sm-7">{{ vehiculo.vencimiento_revision_tecnica|date:'d/m/Y'|default:'—' }}</dd>
+                    <dt class="col-sm-5">Conductor asignado</dt>
+                    <dd class="col-sm-7">{% with a=vehiculo.asignacion_activa %}{% if a %}<a href="{% url 'detalle_conductor' a.conductor.pk %}">{{ a.conductor }}</a> desde {{ a.fecha_inicio|date:'d/m/Y' }}{% else %}—{% endif %}{% endwith %}</dd>
+                    <dt class="col-sm-5">Gasto total en mantenciones</dt><dd class="col-sm-7">${{ gasto_total|intcomma }}</dd>
+                    <dt class="col-sm-5">Habilitado</dt><dd class="col-sm-7">{{ vehiculo.habilitado|yesno:'Sí,No' }}</dd>
+                </dl>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'listado_vehiculos' %}" class="btn btn-info"><i class="bi bi-arrow-left"></i> Volver</a>
+                <a href="{% url 'actualizar_vehiculo' vehiculo.pk %}" class="btn btn-success"><i class="bi bi-pencil-fill"></i> Editar</a>
+                <a href="{% url 'crear_mantencion' %}?vehiculo={{ vehiculo.pk }}" class="btn btn-warning"><i class="bi bi-tools"></i> Registrar mantención</a>
+                {% if vehiculo.estado == 'DISPONIBLE' %}<a href="{% url 'crear_asignacion' %}?vehiculo={{ vehiculo.pk }}" class="btn btn-primary"><i class="bi bi-person-plus"></i> Asignar</a>{% endif %}
+                {% if user.is_staff %}<a href="{% url 'eliminar_vehiculo' vehiculo.pk %}" class="btn btn-danger"><i class="bi bi-trash3-fill"></i></a>{% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><h5 class="mb-0"><i class="bi bi-clock-history"></i> Historial de estados</h5></div>
+            <ul class="list-group list-group-flush">
+                {% for h in historial %}
+                <li class="list-group-item small">
+                    <div class="d-flex justify-content-between"><span>{% include 'flota/comun/badge_estado.html' with estado=h.estado_anterior %} → {% include 'flota/comun/badge_estado.html' with estado=h.estado_nuevo %}</span><span class="text-muted">{{ h.fecha|date:'d/m/Y H:i' }}</span></div>
+                    {{ h.motivo }} {% if h.usuario %}<span class="text-muted">({{ h.usuario }})</span>{% endif %}
+                </li>
+                {% empty %}<li class="list-group-item text-muted">Sin registros.</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <h5>Mantenciones</h5>
+        <table class="table table-sm table-hover">
+            <thead><tr><th>Ingreso</th><th>Tipo</th><th>Taller</th><th>Estado</th><th class="text-end">Costo</th></tr></thead>
+            <tbody>
+                {% for m in mantenciones %}
+                <tr onclick="location.href='{% url 'detalle_mantencion' m.pk %}'" style="cursor:pointer">
+                    <td>{{ m.fecha_ingreso|date:'d/m/Y' }}</td><td>{{ m.tipo }}</td><td>{{ m.taller }}</td>
+                    <td>{% include 'flota/comun/badge_mantencion.html' with estado=m.estado %}</td><td class="text-end">${{ m.costo|intcomma }}</td>
+                </tr>
+                {% empty %}<tr><td colspan="5" class="text-muted">Sin mantenciones.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="col-lg-6">
+        <h5>Asignaciones</h5>
+        <table class="table table-sm table-hover">
+            <thead><tr><th>Conductor</th><th>Desde</th><th>Hasta</th></tr></thead>
+            <tbody>
+                {% for a in asignaciones %}
+                <tr onclick="location.href='{% url 'detalle_asignacion' a.pk %}'" style="cursor:pointer">
+                    <td>{{ a.conductor }}</td><td>{{ a.fecha_inicio|date:'d/m/Y' }}</td><td>{% if a.fecha_fin %}{{ a.fecha_fin|date:'d/m/Y' }}{% else %}<span class="badge bg-primary">Activa</span>{% endif %}</td>
+                </tr>
+                {% empty %}<tr><td colspan="3" class="text-muted">Sin asignaciones.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+        <h5>Incidentes</h5>
+        <table class="table table-sm table-hover">
+            <thead><tr><th>Fecha</th><th>Tipo</th><th>Gravedad</th><th>Resuelto</th></tr></thead>
+            <tbody>
+                {% for i in incidentes %}
+                <tr onclick="location.href='{% url 'detalle_incidente' i.pk %}'" style="cursor:pointer">
+                    <td>{{ i.fecha|date:'d/m/Y' }}</td><td>{{ i.get_tipo_display }}</td><td>{{ i.gravedad|title }}</td><td>{{ i.resuelto|yesno:'Sí,No' }}</td>
+                </tr>
+                {% empty %}<tr><td colspan="4" class="text-muted">Sin incidentes.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

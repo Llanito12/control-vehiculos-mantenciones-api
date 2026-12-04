@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block titulo %}Tipos de mantención{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3><i class="bi bi-list-check"></i> Tipos de mantención</h3>
+    <a href="{% url 'crear_tipo_mantencion' %}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Agregar tipo</a>
+</div>
+<div class="card shadow-sm"><div class="card-body">
+<table class="table table-striped table-hover" id="tabla">
+    <thead><tr><th>Id</th><th>Nombre</th><th>Categoría</th><th>Frecuencia</th><th>Realizadas</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+        {% for tipo in object_list %}
+        <tr>
+            <td>{{ tipo.id }}</td>
+            <td>{{ tipo.nombre }}</td>
+            <td>{{ tipo.get_categoria_display }}</td>
+            <td>{% if tipo.frecuencia_km %}cada {{ tipo.frecuencia_km }} km{% else %}—{% endif %}</td>
+            <td>{{ tipo.cantidad }}</td>
+            <td>{% if tipo.habilitado %}<span class="badge bg-success">Habilitado</span>{% else %}<span class="badge bg-secondary">Deshabilitado</span>{% endif %}</td>
+            <td>{% include 'flota/comun/acciones.html' with objeto=tipo detalle='detalle_tipo_mantencion' editar='actualizar_tipo_mantencion' eliminar='eliminar_tipo_mantencion' %}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div></div>
+{% endblock %}
+{% block script %}{% include 'flota/comun/datatable.html' %}{% endblock %}

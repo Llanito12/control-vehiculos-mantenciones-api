@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block titulo %}Tipos de vehículo{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3><i class="bi bi-tags"></i> Tipos de vehículo</h3>
+    <a href="{% url 'crear_tipo_vehiculo' %}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Agregar tipo</a>
+</div>
+<div class="card shadow-sm"><div class="card-body">
+<table class="table table-striped table-hover" id="tabla">
+    <thead><tr><th>Id</th><th>Nombre</th><th>Capacidad carga</th><th>Vehículos</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+        {% for tipo in object_list %}
+        <tr>
+            <td>{{ tipo.id }}</td>
+            <td>{{ tipo.nombre }}</td>
+            <td>{% if tipo.capacidad_carga_kg %}{{ tipo.capacidad_carga_kg }} kg{% else %}—{% endif %}</td>
+            <td>{{ tipo.cantidad }}</td>
+            <td>{% if tipo.habilitado %}<span class="badge bg-success">Habilitado</span>{% else %}<span class="badge bg-secondary">Deshabilitado</span>{% endif %}</td>
+            <td>{% include 'flota/comun/acciones.html' with objeto=tipo detalle='detalle_tipo_vehiculo' editar='actualizar_tipo_vehiculo' eliminar='eliminar_tipo_vehiculo' %}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div></div>
+{% endblock %}
+{% block script %}{% include 'flota/comun/datatable.html' %}{% endblock %}

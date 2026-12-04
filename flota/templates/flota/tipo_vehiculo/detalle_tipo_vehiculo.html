@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block titulo %}Tipo de vehículo {{ tipo.nombre }}{% endblock %}
+{% block contenido %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'listado_tipos_vehiculo' %}">Tipos de vehículo</a></li>
+    <li class="breadcrumb-item active">{{ tipo.nombre }}</li>
+</ol></nav>
+<div class="card shadow-sm mb-4">
+    <div class="card-header d-flex justify-content-between">
+        <h4 class="mb-0">{{ tipo.nombre }}</h4>
+        {% if tipo.habilitado %}<span class="badge bg-success">Habilitado</span>{% else %}<span class="badge bg-secondary">Deshabilitado</span>{% endif %}
+    </div>
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-3">Capacidad de carga</dt><dd class="col-sm-9">{% if tipo.capacidad_carga_kg %}{{ tipo.capacidad_carga_kg }} kg{% else %}—{% endif %}</dd>
+            <dt class="col-sm-3">Descripción</dt><dd class="col-sm-9">{{ tipo.descripcion|default:'—'|linebreaksbr }}</dd>
+            <dt class="col-sm-3">Creado</dt><dd class="col-sm-9">{{ tipo.created_at|date:'d/m/Y H:i' }}</dd>
+            <dt class="col-sm-3">Actualizado</dt><dd class="col-sm-9">{{ tipo.updated_at|date:'d/m/Y H:i' }}</dd>
+        </dl>
+        <a href="{% url 'listado_tipos_vehiculo' %}" class="btn btn-info"><i class="bi bi-arrow-left"></i> Volver</a>
+        <a href="{% url 'actualizar_tipo_vehiculo' tipo.pk %}" class="btn btn-success"><i class="bi bi-pencil-fill"></i> Editar</a>
+        {% if user.is_staff %}<a href="{% url 'eliminar_tipo_vehiculo' tipo.pk %}" class="btn btn-danger"><i class="bi bi-trash3-fill"></i> Eliminar</a>{% endif %}
+    </div>
+</div>
+<h5>Vehículos de este tipo</h5>
+<ul class="list-group">
+    {% for v in tipo.vehiculos.all %}
+    <a href="{% url 'detalle_vehiculo' v.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between">{{ v }} {% include 'flota/comun/badge_estado.html' with estado=v.estado %}</a>
+    {% empty %}<li class="list-group-item text-muted">No hay vehículos de este tipo.</li>{% endfor %}
+</ul>
+{% endblock %}

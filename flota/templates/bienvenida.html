@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Bienvenida{% endblock %}
+
+{% block contenido %}
+<div class="p-5 mb-4 bg-primary bg-opacity-10 border border-primary rounded-3 shadow-sm">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <h1 class="display-5 fw-bold">Control de Vehículos y Mantenciones</h1>
+            <p class="fs-5 text-muted">
+                Plataforma que centraliza la información de la flota: vehículos, conductores, talleres,
+                mantenciones e incidentes, manteniendo un historial consistente y auditable de cada cambio de estado.
+            </p>
+            {% if user.is_authenticated %}
+            <a href="{% url 'panel' %}" class="btn btn-primary btn-lg"><i class="bi bi-speedometer2"></i> Ir al panel</a>
+            <a href="{% url 'listado_vehiculos' %}" class="btn btn-outline-primary btn-lg">Ver vehículos</a>
+            {% else %}
+            <a href="{% url 'login' %}" class="btn btn-primary btn-lg"><i class="bi bi-box-arrow-in-right"></i> Iniciar sesión</a>
+            {% endif %}
+        </div>
+        <div class="col-lg-4 text-center d-none d-lg-block">
+            <i class="bi bi-truck-front text-primary" style="font-size: 9rem;"></i>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4 text-center">
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100"><div class="card-body">
+            <i class="bi bi-car-front fs-1 text-primary"></i>
+            <h2 class="mt-2">{{ total_vehiculos }}</h2>
+            <p class="text-muted mb-0">Vehículos en la flota</p>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100"><div class="card-body">
+            <i class="bi bi-person-badge fs-1 text-success"></i>
+            <h2 class="mt-2">{{ total_conductores }}</h2>
+            <p class="text-muted mb-0">Conductores activos</p>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100"><div class="card-body">
+            <i class="bi bi-tools fs-1 text-warning"></i>
+            <h2 class="mt-2">{{ total_talleres }}</h2>
+            <p class="text-muted mb-0">Talleres en convenio</p>
+        </div></div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <h5><i class="bi bi-diagram-3"></i> Información centralizada</h5>
+        <p class="text-muted">Vehículos, asignaciones, mantenciones e incidentes conectados entre sí en un único sistema.</p>
+    </div>
+    <div class="col-md-4">
+        <h5><i class="bi bi-shield-check"></i> Reglas de negocio</h5>
+        <p class="text-muted">Validación de RUT, patentes, licencias vigentes, fechas y kilometraje antes de guardar cada registro.</p>
+    </div>
+    <div class="col-md-4">
+        <h5><i class="bi bi-clock-history"></i> Auditoría</h5>
+        <p class="text-muted">Cada cambio de estado de un vehículo queda registrado con fecha, motivo y usuario responsable.</p>
+    </div>
+</div>
+{% endblock %}

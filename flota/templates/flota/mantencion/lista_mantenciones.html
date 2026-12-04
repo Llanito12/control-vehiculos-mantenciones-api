@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block titulo %}Mantenciones{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3><i class="bi bi-tools"></i> Mantenciones</h3>
+    <a href="{% url 'crear_mantencion' %}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Registrar mantención</a>
+</div>
+
+<form method="get" class="card card-body shadow-sm mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label">Vehículo</label>{{ filtro.vehiculo }}</div>
+        <div class="col-md-2"><label class="form-label">Taller</label>{{ filtro.taller }}</div>
+        <div class="col-md-2"><label class="form-label">Estado</label>{{ filtro.estado }}</div>
+        <div class="col-md-2"><label class="form-label">Desde</label>{{ filtro.desde }}</div>
+        <div class="col-md-2"><label class="form-label">Hasta</label>{{ filtro.hasta }}</div>
+        <div class="col-md-1 d-flex gap-1">
+            <button class="btn btn-primary" type="submit" title="Filtrar"><i class="bi bi-funnel"></i></button>
+            <a href="{% url 'listado_mantenciones' %}" class="btn btn-outline-secondary" title="Limpiar"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm"><div class="card-body">
+<p class="text-muted">{{ object_list|length }} mantención(es) · costo total (sin canceladas): <strong>${{ costo_filtrado|intcomma }}</strong></p>
+<table class="table table-striped table-hover" id="tabla">
+    <thead><tr><th>N°</th><th>Ingreso</th><th>Vehículo</th><th>Tipo</th><th>Taller</th><th>Estado</th><th>Costo</th><th>Acciones</th></tr></thead>
+    <tbody>
+        {% for m in object_list %}
+        <tr>
+            <td>{{ m.id }}</td>
+            <td data-order="{{ m.fecha_ingreso|date:'Y-m-d' }}">{{ m.fecha_ingreso|date:'d/m/Y' }}</td>
+            <td>{{ m.vehiculo.patente }}</td>
+            <td>{{ m.tipo }}</td>
+            <td>{{ m.taller }}</td>
+            <td>{% include 'flota/comun/badge_mantencion.html' with estado=m.estado %}</td>
+            <td data-order="{{ m.costo }}">${{ m.costo|intcomma }}</td>
+            <td>{% include 'flota/comun/acciones.html' with objeto=m detalle='detalle_mantencion' editar='actualizar_mantencion' eliminar='eliminar_mantencion' %}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div></div>
+{% endblock %}
+{% block script %}{% include 'flota/comun/datatable.html' %}{% endblock %}

@@ -1,0 +1,70 @@
+[
+    {
+        "model": "flota.conductor",
+        "pk": 1,
+        "fields": {
+            "rut": "15234567-4",
+            "nombres": "Juan Carlos",
+            "apellidos": "Pérez Soto",
+            "email": "jperez@flota.cl",
+            "telefono": "+56912345678",
+            "clase_licencia": "A4",
+            "vencimiento_licencia": "2028-05-10",
+            "fecha_ingreso": "2021-03-01",
+            "habilitado": true,
+            "created_at": "2026-11-01T09:00:00Z",
+            "updated_at": "2026-11-01T09:00:00Z"
+        }
+    },
+    {
+        "model": "flota.conductor",
+        "pk": 2,
+        "fields": {
+            "rut": "16789012-1",
+            "nombres": "María José",
+            "apellidos": "González Rojas",
+            "email": "mgonzalez@flota.cl",
+            "telefono": "+56923456789",
+            "clase_licencia": "B",
+            "vencimiento_licencia": "2027-09-22",
+            "fecha_ingreso": "2022-07-15",
+            "habilitado": true,
+            "created_at": "2026-11-01T09:00:00Z",
+            "updated_at": "2026-11-01T09:00:00Z"
+        }
+    },
+    {
+        "model": "flota.conductor",
+        "pk": 3,
+        "fields": {
+            "rut": "18456123-9",
+            "nombres": "Pedro",
+            "apellidos": "Muñoz Lagos",
+            "email": "pmunoz@flota.cl",
+            "telefono": "+56934567890",
+            "clase_licencia": "A5",
+            "vencimiento_licencia": "2026-12-20",
+            "fecha_ingreso": "2020-01-10",
+            "habilitado": true,
+            "created_at": "2026-11-01T09:00:00Z",
+            "updated_at": "2026-11-01T09:00:00Z"
+        }
+    },
+    {
+        "model": "flota.conductor",
+        "pk": 4,
+        "fields": {
+            "rut": "13987654-7",
+            "nombres": "Ana",
+            "apellidos": "Fuentes Díaz",
+            "email": "afuentes@flota.cl",
+            "telefono": "+56945678901",
+            "clase_licencia": "A2",
+            "vencimiento_licencia": "2029-02-14",
+            "fecha_ingreso": "2023-04-03",
+            "habilitado": true,
+            "created_at": "2026-11-01T09:00:00Z",
+            "updated_at": "2026-11-01T09:00:00Z"
+        }
+    }
+]

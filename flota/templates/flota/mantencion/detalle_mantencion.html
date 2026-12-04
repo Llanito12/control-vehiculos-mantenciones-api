@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block titulo %}Mantención #{{ mantencion.pk }}{% endblock %}
+{% block contenido %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'listado_mantenciones' %}">Mantenciones</a></li>
+    <li class="breadcrumb-item active">#{{ mantencion.pk }}</li>
+</ol></nav>
+<div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between">
+        <h4 class="mb-0"><i class="bi bi-tools"></i> Mantención #{{ mantencion.pk }} · {{ mantencion.tipo }}</h4>
+        {% include 'flota/comun/badge_mantencion.html' with estado=mantencion.estado %}
+    </div>
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-3">Vehículo</dt><dd class="col-sm-9"><a href="{% url 'detalle_vehiculo' mantencion.vehiculo.pk %}">{{ mantencion.vehiculo }}</a></dd>
+            <dt class="col-sm-3">Taller</dt><dd class="col-sm-9"><a href="{% url 'detalle_taller' mantencion.taller.pk %}">{{ mantencion.taller }}</a></dd>
+            <dt class="col-sm-3">Categoría</dt><dd class="col-sm-9">{{ mantencion.tipo.get_categoria_display }}</dd>
+            <dt class="col-sm-3">Fecha de ingreso</dt><dd class="col-sm-9">{{ mantencion.fecha_ingreso|date:'d/m/Y' }}</dd>
+            <dt class="col-sm-3">Fecha de salida</dt><dd class="col-sm-9">{{ mantencion.fecha_salida|date:'d/m/Y'|default:'—' }}</dd>
+            <dt class="col-sm-3">Kilometraje</dt><dd class="col-sm-9">{{ mantencion.kilometraje|intcomma }} km</dd>
+            <dt class="col-sm-3">Costo</dt><dd class="col-sm-9">${{ mantencion.costo|intcomma }}</dd>
+            <dt class="col-sm-3">Trabajo realizado</dt><dd class="col-sm-9">{{ mantencion.descripcion|default:'—'|linebreaksbr }}</dd>
+            <dt class="col-sm-3">Registrada</dt><dd class="col-sm-9">{{ mantencion.created_at|date:'d/m/Y H:i' }} (actualizada {{ mantencion.updated_at|date:'d/m/Y H:i' }})</dd>
+        </dl>
+        <a href="{% url 'listado_mantenciones' %}" class="btn btn-info"><i class="bi bi-arrow-left"></i> Volver</a>
+        <a href="{% url 'actualizar_mantencion' mantencion.pk %}" class="btn btn-success"><i class="bi bi-pencil-fill"></i> Editar</a>
+        {% if user.is_staff %}<a href="{% url 'eliminar_mantencion' mantencion.pk %}" class="btn btn-danger"><i class="bi bi-trash3-fill"></i> Eliminar</a>{% endif %}
+    </div>
+</div>
+{% endblock %}

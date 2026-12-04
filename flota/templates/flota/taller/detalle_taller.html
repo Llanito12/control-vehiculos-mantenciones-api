@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block titulo %}Taller {{ taller.nombre }}{% endblock %}
+{% block contenido %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'listado_talleres' %}">Talleres</a></li>
+    <li class="breadcrumb-item active">{{ taller.nombre }}</li>
+</ol></nav>
+<div class="card shadow-sm mb-4">
+    <div class="card-header d-flex justify-content-between">
+        <h4 class="mb-0"><i class="bi bi-shop"></i> {{ taller.nombre }}</h4>
+        {% if taller.habilitado %}<span class="badge bg-success">Habilitado</span>{% else %}<span class="badge bg-secondary">Deshabilitado</span>{% endif %}
+    </div>
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-3">RUT</dt><dd class="col-sm-9">{{ taller.rut }}</dd>
+            <dt class="col-sm-3">Especialidad</dt><dd class="col-sm-9">{{ taller.especialidad|default:'—' }}</dd>
+            <dt class="col-sm-3">Dirección</dt><dd class="col-sm-9">{{ taller.direccion }}, {{ taller.comuna }}</dd>
+            <dt class="col-sm-3">Teléfono</dt><dd class="col-sm-9">{{ taller.telefono }}</dd>
+            <dt class="col-sm-3">Correo</dt><dd class="col-sm-9">{{ taller.email|default:'—' }}</dd>
+        </dl>
+        <a href="{% url 'listado_talleres' %}" class="btn btn-info"><i class="bi bi-arrow-left"></i> Volver</a>
+        <a href="{% url 'actualizar_taller' taller.pk %}" class="btn btn-success"><i class="bi bi-pencil-fill"></i> Editar</a>
+        {% if user.is_staff %}<a href="{% url 'eliminar_taller' taller.pk %}" class="btn btn-danger"><i class="bi bi-trash3-fill"></i> Eliminar</a>{% endif %}
+    </div>
+</div>
+<h5>Mantenciones realizadas</h5>
+<table class="table table-sm table-hover">
+    <thead><tr><th>Ingreso</th><th>Vehículo</th><th>Tipo</th><th>Estado</th><th class="text-end">Costo</th></tr></thead>
+    <tbody>
+        {% for m in taller.mantenciones.all %}
+        <tr onclick="location.href='{% url 'detalle_mantencion' m.pk %}'" style="cursor:pointer">
+            <td>{{ m.fecha_ingreso|date:'d/m/Y' }}</td><td>{{ m.vehiculo.patente }}</td><td>{{ m.tipo }}</td>
+            <td>{% include 'flota/comun/badge_mantencion.html' with estado=m.estado %}</td><td class="text-end">${{ m.costo|intcomma }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="5" class="text-muted">Sin mantenciones.</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% endblock %}

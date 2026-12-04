@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block titulo %}Registro de auditoría #{{ registro.pk }}{% endblock %}
+{% block contenido %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'listado_historial' %}">Auditoría</a></li>
+    <li class="breadcrumb-item active">#{{ registro.pk }}</li>
+</ol></nav>
+<div class="card shadow-sm">
+    <div class="card-header"><h4 class="mb-0"><i class="bi bi-clock-history"></i> Registro de auditoría #{{ registro.pk }}</h4></div>
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-3">Vehículo</dt><dd class="col-sm-9"><a href="{% url 'detalle_vehiculo' registro.vehiculo.pk %}">{{ registro.vehiculo }}</a></dd>
+            <dt class="col-sm-3">Cambio</dt><dd class="col-sm-9">{% include 'flota/comun/badge_estado.html' with estado=registro.estado_anterior %} → {% include 'flota/comun/badge_estado.html' with estado=registro.estado_nuevo %}</dd>
+            <dt class="col-sm-3">Motivo</dt><dd class="col-sm-9">{{ registro.motivo }}</dd>
+            <dt class="col-sm-3">Usuario</dt><dd class="col-sm-9">{{ registro.usuario|default:'sistema' }}</dd>
+            <dt class="col-sm-3">Fecha</dt><dd class="col-sm-9">{{ registro.fecha|date:'d/m/Y H:i:s' }}</dd>
+        </dl>
+        <a href="{% url 'listado_historial' %}" class="btn btn-info"><i class="bi bi-arrow-left"></i> Volver</a>
+    </div>
+</div>
+{% endblock %}

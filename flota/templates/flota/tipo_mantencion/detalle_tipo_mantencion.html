@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block titulo %}Tipo de mantención {{ tipo.nombre }}{% endblock %}
+{% block contenido %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'listado_tipos_mantencion' %}">Tipos de mantención</a></li>
+    <li class="breadcrumb-item active">{{ tipo.nombre }}</li>
+</ol></nav>
+<div class="card shadow-sm mb-4">
+    <div class="card-header d-flex justify-content-between">
+        <h4 class="mb-0">{{ tipo.nombre }}</h4>
+        <span class="badge bg-{% if tipo.categoria == 'PREVENTIVA' %}info{% else %}warning text-dark{% endif %}">{{ tipo.get_categoria_display }}</span>
+    </div>
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-3">Frecuencia</dt><dd class="col-sm-9">{% if tipo.frecuencia_km %}cada {{ tipo.frecuencia_km }} km{% else %}—{% endif %}</dd>
+            <dt class="col-sm-3">Descripción</dt><dd class="col-sm-9">{{ tipo.descripcion|default:'—'|linebreaksbr }}</dd>
+            <dt class="col-sm-3">Estado</dt><dd class="col-sm-9">{% if tipo.habilitado %}Habilitado{% else %}Deshabilitado{% endif %}</dd>
+        </dl>
+        <a href="{% url 'listado_tipos_mantencion' %}" class="btn btn-info"><i class="bi bi-arrow-left"></i> Volver</a>
+        <a href="{% url 'actualizar_tipo_mantencion' tipo.pk %}" class="btn btn-success"><i class="bi bi-pencil-fill"></i> Editar</a>
+        {% if user.is_staff %}<a href="{% url 'eliminar_tipo_mantencion' tipo.pk %}" class="btn btn-danger"><i class="bi bi-trash3-fill"></i> Eliminar</a>{% endif %}
+    </div>
+</div>
+<h5>Últimas mantenciones de este tipo</h5>
+<ul class="list-group">
+    {% for m in tipo.mantenciones.all|slice:':10' %}
+    <a href="{% url 'detalle_mantencion' m.pk %}" class="list-group-item list-group-item-action">{{ m.fecha_ingreso|date:'d/m/Y' }} · {{ m.vehiculo.patente }} · {{ m.taller }}</a>
+    {% empty %}<li class="list-group-item text-muted">Aún no hay mantenciones de este tipo.</li>{% endfor %}
+</ul>
+{% endblock %}

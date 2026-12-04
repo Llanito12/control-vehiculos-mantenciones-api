@@ -1,0 +1,123 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}Control de Flota{% endblock %} | FlotaControl</title>
+
+    <link rel="stylesheet" href="{% static 'css/bootstrap.css' %}">
+    <link rel="stylesheet" href="{% static 'css/datatables.css' %}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚚</text></svg>">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css">
+    <style>
+        .card { border-radius: .6rem; }
+        .indicador .display-6 { font-weight: 600; }
+        .table td, .table th { vertical-align: middle; }
+        .form-label { font-weight: 500; }
+        .errorlist { list-style: none; padding: 0; margin: .25rem 0 0; color: #dc3545; font-size: .875rem; }
+    </style>
+
+    <script src="{% static 'js/bootstrap.bundle.js' %}"></script>
+    <script src="{% static 'js/jquery_v4.0.0.js' %}"></script>
+    <script src="{% static 'js/datatables.js' %}"></script>
+    <script src="{% static 'js/datatables_default.js' %}"></script>
+</head>
+
+<body class="d-flex flex-column min-vh-100">
+    <!-- BARRA DE NAVEGACIÓN -->
+    <nav class="navbar navbar-expand-lg bg-primary" data-bs-theme="dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'bienvenida' %}"><i class="bi bi-truck"></i> FlotaControl</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+                aria-controls="menu" aria-expanded="false" aria-label="Mostrar menú">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="menu">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'bienvenida' %}"><i class="bi bi-house"></i> Inicio</a>
+                    </li>
+                    {% if user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'panel' %}"><i class="bi bi-speedometer2"></i> Panel</a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-car-front"></i> Flota</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{% url 'listado_vehiculos' %}">Vehículos</a></li>
+                            <li><a class="dropdown-item" href="{% url 'listado_asignaciones' %}">Asignaciones</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'listado_tipos_vehiculo' %}">Tipos de vehículo</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-tools"></i> Mantención</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{% url 'listado_mantenciones' %}">Mantenciones</a></li>
+                            <li><a class="dropdown-item" href="{% url 'listado_talleres' %}">Talleres</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'listado_tipos_mantencion' %}">Tipos de mantención</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'listado_conductores' %}"><i class="bi bi-person-badge"></i> Conductores</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'listado_incidentes' %}"><i class="bi bi-exclamation-triangle"></i> Incidentes</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'listado_historial' %}"><i class="bi bi-clock-history"></i> Auditoría</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'api-root' %}"><i class="bi bi-braces"></i> API</a>
+                    </li>
+                    {% endif %}
+                </ul>
+
+                {% if user.is_authenticated %}
+                <span class="navbar-text me-3">
+                    <i class="bi bi-person-circle"></i> {{ user.username }}
+                    {% if user.is_staff %}<span class="badge bg-light text-primary">Administrador</span>{% else %}<span class="badge bg-light text-secondary">Operador</span>{% endif %}
+                </span>
+                <form action="{% url 'logout' %}" method="post" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm">Cerrar sesión <i class="bi bi-box-arrow-right"></i></button>
+                </form>
+                {% else %}
+                <a href="{% url 'login' %}" class="btn btn-secondary btn-sm">Iniciar sesión <i class="bi bi-box-arrow-in-right"></i></a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- CONTENIDO -->
+    <main class="container py-4 flex-grow-1">
+        {% if messages %}
+        {% for mensaje in messages %}
+        <div class="alert alert-{% if mensaje.tags == 'error' %}danger{% else %}{{ mensaje.tags }}{% endif %} alert-dismissible fade show" role="alert">
+            {{ mensaje }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        {% block contenido %}{% endblock %}
+    </main>
+
+    <!-- PIE DE PÁGINA -->
+    <footer class="py-3 border-top">
+        <div class="container d-flex flex-wrap justify-content-between">
+            <span><strong><i class="bi bi-truck"></i> FlotaControl</strong> · Control de Vehículos y Mantenciones</span>
+            <span class="text-muted">Programación Backend · INACAP 2026</span>
+        </div>
+    </footer>
+
+    {% block script %}{% endblock %}
+</body>
+
+</html>

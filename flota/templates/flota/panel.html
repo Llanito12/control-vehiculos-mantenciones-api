@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block titulo %}Panel de gestión{% endblock %}
+{% block contenido %}
+<h3 class="mb-3"><i class="bi bi-speedometer2"></i> Panel de gestión</h3>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card shadow-sm indicador h-100"><div class="card-body">
+        <p class="text-muted mb-1">Vehículos activos</p><p class="display-6 mb-0">{{ total_vehiculos }}</p>
+        <small class="text-muted">Utilización: {{ utilizacion }}% asignados</small>
+    </div></div></div>
+    <div class="col-md-3"><div class="card shadow-sm indicador h-100"><div class="card-body">
+        <p class="text-muted mb-1">Mantenciones (30 días)</p><p class="display-6 mb-0">{{ mantenciones_30 }}</p>
+        <small class="text-muted">Costo: ${{ costo_30|intcomma }}</small>
+    </div></div></div>
+    <div class="col-md-3"><div class="card shadow-sm indicador h-100"><div class="card-body">
+        <p class="text-muted mb-1">Gasto del año</p><p class="display-6 mb-0">${{ costo_anio|intcomma }}</p>
+        <small class="text-muted">Mantenciones no canceladas</small>
+    </div></div></div>
+    <div class="col-md-3"><div class="card shadow-sm indicador h-100 {% if incidentes_abiertos %}border-danger{% endif %}"><div class="card-body">
+        <p class="text-muted mb-1">Incidentes abiertos</p><p class="display-6 mb-0">{{ incidentes_abiertos }}</p>
+        <a href="{% url 'listado_incidentes' %}" class="small">Ver incidentes</a>
+    </div></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><h5 class="mb-0">Estado de la flota</h5></div>
+            <div class="card-body">
+                {% for e in estados %}
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between"><a href="{% url 'listado_vehiculos' %}?estado={{ e.clave }}">{{ e.nombre }}</a><span>{{ e.total }} ({{ e.porcentaje }}%)</span></div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar {% if e.clave == 'DISPONIBLE' %}bg-success{% elif e.clave == 'ASIGNADO' %}bg-primary{% elif e.clave == 'EN_MANTENCION' %}bg-warning{% else %}bg-danger{% endif %}" style="width: {{ e.porcentaje }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><h5 class="mb-0">Vehículos con mayor gasto en mantención</h5></div>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Vehículo</th><th>Mantenciones</th><th class="text-end">Gasto</th></tr></thead>
+                <tbody>
+                    {% for v in top_costos %}
+                    <tr><td><a href="{% url 'detalle_vehiculo' v.pk %}">{{ v.patente }}</a> {{ v.marca }} {{ v.modelo }}</td><td>{{ v.cantidad }}</td><td class="text-end">${{ v.gasto|intcomma }}</td></tr>
+                    {% empty %}<tr><td colspan="3" class="text-muted">Sin datos aún.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><h5 class="mb-0"><i class="bi bi-person-vcard"></i> Licencias por vencer (30 días)</h5></div>
+            <ul class="list-group list-group-flush">
+                {% for c in licencias_por_vencer %}
+                <a href="{% url 'detalle_conductor' c.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between">{{ c }} <span class="badge {% if c.licencia_vigente %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ c.vencimiento_licencia|date:'d/m/Y' }}</span></a>
+                {% empty %}<li class="list-group-item text-muted">Ninguna.</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><h5 class="mb-0"><i class="bi bi-clipboard-check"></i> Revisiones técnicas por vencer</h5></div>
+            <ul class="list-group list-group-flush">
+                {% for v in revisiones_por_vencer %}
+                <a href="{% url 'detalle_vehiculo' v.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between">{{ v.patente }} <span class="badge bg-warning text-dark">{{ v.vencimiento_revision_tecnica|date:'d/m/Y' }}</span></a>
+                {% empty %}<li class="list-group-item text-muted">Ninguna.</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><h5 class="mb-0"><i class="bi bi-shop"></i> Talleres más utilizados</h5></div>
+            <ul class="list-group list-group-flush">
+                {% for t in talleres_uso %}
+                <a href="{% url 'detalle_taller' t.pk %}" class="list-group-item list-group-item-action d-flex justify-content-between">{{ t.nombre }} <span class="badge bg-primary">{{ t.cantidad }}</span></a>
+                {% empty %}<li class="list-group-item text-muted">Sin datos aún.</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between"><h5 class="mb-0">Actividad reciente</h5><a href="{% url 'listado_historial' %}">Ver todo</a></div>
+            <ul class="list-group list-group-flush">
+                {% for h in actividad_reciente %}
+                <li class="list-group-item small"><span class="text-muted">{{ h.fecha|date:'d/m H:i' }}</span> · <strong>{{ h.vehiculo.patente }}</strong> {% include 'flota/comun/badge_estado.html' with estado=h.estado_nuevo %} {{ h.motivo }}</li>
+                {% empty %}<li class="list-group-item text-muted">Sin actividad.</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header"><h5 class="mb-0">Usuarios más activos (30 días)</h5></div>
+            <ul class="list-group list-group-flush">
+                {% for u in actividad_usuarios %}
+                <li class="list-group-item d-flex justify-content-between">{{ u.usuario__username }} <span class="badge bg-secondary">{{ u.total }} cambios</span></li>
+                {% empty %}<li class="list-group-item text-muted">Sin datos.</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+[
+    {
+        "model": "flota.tipovehiculo",
+        "pk": 1,
+        "fields": {
+            "nombre": "Automóvil",
+            "descripcion": "Vehículo liviano para traslado de personal.",
+            "capacidad_carga_kg": 400,
+            "habilitado": true,
+            "created_at": "2026-11-01T09:00:00Z",
+            "updated_at": "2026-11-01T09:00:00Z"
+        }
+    },
+    {
+        "model": "flota.tipovehiculo",
+        "pk": 2,
+        "fields": {
+            "nombre": "Camioneta",
+            "descripcion": "Camioneta 4x2 / 4x4 para faenas y terreno.",
+            "capacidad_carga_kg": 1000,
+            "habilitado": true,
+            "created_at": "2026-11-01T09:00:00Z",
+            "updated_at": "2026-11-01T09:00:00Z"
+        }
+    },
+    {
+        "model": "flota.tipovehiculo",
+        "pk": 3,
+        "fields": {
+            "nombre": "Furgón",
+            "descripcion": "Furgón cerrado para reparto urbano.",
+            "capacidad_carga_kg": 1500,
+            "habilitado": true,
+            "created_at": "2026-11-01T09:00:00Z",
+            "updated_at": "2026-11-01T09:00:00Z"
+        }
+    },
+    {
+        "model": "flota.tipovehiculo",
+        "pk": 4,
+        "fields": {
+            "nombre": "Camión 3/4",
+            "descripcion": "Camión liviano para distribución.",
+            "capacidad_carga_kg": 4500,
+            "habilitado": true,
+            "created_at": "2026-11-01T09:00:00Z",
+            "updated_at": "2026-11-01T09:00:00Z"
+        }
+    },
+    {
+        "model": "flota.tipovehiculo",
+        "pk": 5,
+        "fields": {
+            "nombre": "Camión",
+            "descripcion": "Camión pesado para carga.",
+            "capacidad_carga_kg": 12000,
+            "habilitado": true,
+            "created_at": "2026-11-01T09:00:00Z",
+            "updated_at": "2026-11-01T09:00:00Z"
+        }
+    }
+]
