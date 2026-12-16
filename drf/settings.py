@@ -2,7 +2,8 @@
 Configuración del proyecto Control de Vehículos y Mantenciones.
 
 Los datos sensibles (SECRET_KEY, credenciales de base de datos) se leen desde
-el archivo .env mediante python-decouple.
+el archivo .env mediante python-decouple. El archivo .env NO se sube a GitHub
+(está en .gitignore); en el repositorio sólo existe .env.example como plantilla.
 """
 
 from pathlib import Path
@@ -11,6 +12,7 @@ from decouple import Csv, config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Sin valor por defecto: si falta en el .env, Django no arranca (evita usar una clave insegura)
 SECRET_KEY = config('SECRET_KEY')
 
 DEBUG = config('DEBUG', default=False, cast=bool)
@@ -27,6 +29,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.humanize',
     'rest_framework',
+    'drf_yasg',
     'flota',
 ]
 
@@ -87,13 +90,27 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
-# Autenticación y sesión
-LOGIN_URL = 'login'
-LOGIN_REDIRECT_URL = 'panel'
-LOGOUT_REDIRECT_URL = 'bienvenida'
-SESSION_COOKIE_AGE = 3600
-SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+# Autenticación (django.contrib.auth)
+LOGIN_URL = 'login'                  # adonde se redirige a quien no ha iniciado sesión
+LOGIN_REDIRECT_URL = 'panel'         # destino después de un login exitoso
+LOGOUT_REDIRECT_URL = 'bienvenida'   # destino después de cerrar sesión
+
+# Sesiones (django.contrib.sessions): se guardan en la tabla django_session
 SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+SESSION_COOKIE_AGE = config('SESSION_COOKIE_AGE', default=3600, cast=int)  # segundos de inactividad
+SESSION_SAVE_EVERY_REQUEST = True       # cada petición renueva el plazo (expira por inactividad)
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True  # la sesión termina al cerrar el navegador
+SESSION_COOKIE_HTTPONLY = True          # JavaScript no puede leer la cookie de sesión
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+
+# Seguridad básica
+X_FRAME_OPTIONS = 'DENY'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+if not DEBUG:
+    # En producción (HTTPS) las cookies sólo viajan cifradas
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 
 # Internacionalización
@@ -110,7 +127,8 @@ STATICFILES_DIRS = [
 ]
 
 
-# Django REST Framework: la API exige un usuario autenticado
+# Django REST Framework: la API exige usuario autenticado Y el permiso de modelo
+# correspondiente (view/add/change/delete), igual que el CRUD web.
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.SessionAuthentication',
@@ -118,8 +136,46 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
+        'flota.permisos.PermisosModeloDjango',
     ],
     'DATETIME_FORMAT': '%d-%m-%Y %H:%M:%S',
     'DATE_FORMAT': '%d-%m-%Y',
     'DATE_INPUT_FORMATS': ['%d-%m-%Y', 'iso-8601'],
+}
+
+
+# Documentación OpenAPI con drf-yasg (Swagger UI en /swagger/ y ReDoc en /redoc/)
+SWAGGER_SETTINGS = {
+    'USE_SESSION_AUTH': True,          # botón "Django Login" usando la sesión de Django
+    'LOGIN_URL': '/login/',
+    'LOGOUT_URL': '/logout/',
+    'SECURITY_DEFINITIONS': {
+        'Basic': {'type': 'basic', 'description': 'Usuario y contraseña de Django.'},
+    },
+    'DOC_EXPANSION': 'list',
+    'DEFAULT_MODEL_RENDERING': 'example',
+    'PERSIST_AUTH': False,
+}
+
+REDOC_SETTINGS = {
+    'LAZY_RENDERING': False,
+    'EXPAND_RESPONSES': '200,201',
+}
+
+
+# Registro en consola: los eventos de login/logout aparecen en la terminal del servidor
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {'format': '[{asctime}] {levelname} {name}: {message}',
+                   'style': '{', 'datefmt': '%d/%b/%Y %H:%M:%S'},
+    },
+    'handlers': {
+        'consola': {'class': 'logging.StreamHandler', 'formatter': 'simple'},
+    },
+    'loggers': {
+        'flota.seguridad': {'handlers': ['consola'], 'level': 'INFO', 'propagate': False},
+        'django.security': {'handlers': ['consola'], 'level': 'WARNING', 'propagate': False},
+    },
 }
