@@ -223,3 +223,95 @@ class ApiTest(BaseTest):
 
     def test_historial_api_solo_lectura(self):
         self.assertEqual(self.client.post('/flota/api/historial/', {}).status_code, 405)
+
+
+# ---------------------------------------------------------------------------
+# Evaluación 4: autenticación, sesiones, permisos, grupos y documentación
+# ---------------------------------------------------------------------------
+
+from django.contrib.auth.models import Group
+from django.core.management import call_command
+
+
+class GruposYPermisosTest(TestCase):
+    fixtures = FIXTURES
+
+    def setUp(self):
+        call_command('crear_grupos', '--usuarios-demo', '--password', 'clave.segura.123', verbosity=0)
+        Usuario = get_user_model()
+        self.admin_flota = Usuario.objects.get(username='admin_flota')
+        self.operador = Usuario.objects.get(username='operador')
+        self.consultor = Usuario.objects.get(username='consultor')
+        self.sin_grupo = Usuario.objects.create_user('sin_grupo', password='clave.segura.123')
+
+    def test_grupos_creados_y_usuarios_asignados(self):
+        self.assertEqual(set(Group.objects.values_list('name', flat=True)),
+                         {'Administradores', 'Operadores', 'Consultores'})
+        self.assertTrue(self.operador.groups.filter(name='Operadores').exists())
+        self.assertTrue(self.admin_flota.is_staff)
+
+    def test_permisos_por_grupo(self):
+        self.assertTrue(self.admin_flota.has_perm('flota.delete_vehiculo'))
+        self.assertTrue(self.operador.has_perm('flota.add_vehiculo'))
+        self.assertFalse(self.operador.has_perm('flota.delete_vehiculo'))
+        self.assertFalse(self.operador.has_perm('flota.add_tipovehiculo'))
+        self.assertTrue(self.consultor.has_perm('flota.view_vehiculo'))
+        self.assertFalse(self.consultor.has_perm('flota.change_vehiculo'))
+        # El historial es de auditoría: nadie (salvo superusuario) lo modifica
+        self.assertFalse(self.admin_flota.has_perm('flota.change_historialestado'))
+
+    def test_login_y_logout(self):
+        respuesta = self.client.post(reverse('login'), {'username': 'operador', 'password': 'clave.segura.123'})
+        self.assertRedirects(respuesta, reverse('panel'))
+        self.assertIn('_auth_user_id', self.client.session)
+        respuesta = self.client.post(reverse('logout'))
+        self.assertRedirects(respuesta, reverse('bienvenida'))
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_login_incorrecto(self):
+        respuesta = self.client.post(reverse('login'), {'username': 'operador', 'password': 'mala'})
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_consultor_puede_ver_pero_no_crear(self):
+        self.client.force_login(self.consultor)
+        self.assertEqual(self.client.get(reverse('listado_vehiculos')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('crear_vehiculo')).status_code, 403)
+
+    def test_operador_crea_pero_no_elimina(self):
+        self.client.force_login(self.operador)
+        self.assertEqual(self.client.get(reverse('crear_vehiculo')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('eliminar_vehiculo', args=[1])).status_code, 403)
+        self.assertEqual(self.client.get(reverse('crear_tipo_vehiculo')).status_code, 403)
+
+    def test_administrador_puede_eliminar(self):
+        self.client.force_login(self.admin_flota)
+        self.assertEqual(self.client.get(reverse('eliminar_tipo_vehiculo', args=[1])).status_code, 200)
+
+    def test_usuario_sin_grupo_no_ve_listados(self):
+        self.client.force_login(self.sin_grupo)
+        self.assertEqual(self.client.get(reverse('listado_vehiculos')).status_code, 403)
+
+    def test_api_respeta_permisos(self):
+        self.client.force_login(self.consultor)
+        self.assertEqual(self.client.get('/flota/api/vehiculos/').status_code, 200)
+        self.assertEqual(self.client.post('/flota/api/tipos_vehiculo/', {'nombre': 'Bus'}).status_code, 403)
+        self.client.force_login(self.sin_grupo)
+        self.assertEqual(self.client.get('/flota/api/vehiculos/').status_code, 403)
+
+    def test_mi_sesion(self):
+        self.client.force_login(self.operador)
+        respuesta = self.client.get(reverse('mi_sesion'))
+        self.assertContains(respuesta, 'Operadores')
+        self.assertContains(respuesta, 'flota.add_vehiculo')
+
+
+class DocumentacionApiTest(TestCase):
+    def test_swagger_redoc_y_esquema(self):
+        self.assertEqual(self.client.get(reverse('schema-swagger-ui')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('schema-redoc')).status_code, 200)
+        respuesta = self.client.get('/swagger.json')
+        self.assertEqual(respuesta.status_code, 200)
+        esquema = respuesta.json()
+        self.assertIn('/flota/api/vehiculos/', esquema['paths'])
+        self.assertIn('/flota/api/vehiculos/{id}/historial/', esquema['paths'])

@@ -1,13 +1,14 @@
 # FlotaControl · Control de Vehículos y Mantenciones
 
-**Proyecto 11 · Programación Backend · INACAP 2026 · Evaluación N° 3 (CRUD con vistas basadas en clases)**
+**Proyecto 11 · Programación Backend · INACAP 2026 · Evaluación N° 4 (Seguridad, autenticación, permisos y documentación de APIs)**
 
 Sistema web en Django para que una empresa con flota centralice la gestión de vehículos, conductores, talleres, mantenciones e incidentes. Guarda un historial consistente y auditable de cada cambio de estado de los vehículos.
 
 El proyecto es acumulativo e incluye:
 
 - **Evaluaciones anteriores:** modelo de datos, migraciones, API REST (serializers, ViewSets y Router), configuración por variables de entorno (`.env`) y scripts SQL.
-- **Esta evaluación:** CRUD web completo con vistas basadas en clases (`ListView`, `DetailView`, `CreateView`, `UpdateView`, `DeleteView`), formularios `ModelForm` con widgets en `forms.py` y navegación entre pantallas.
+- **Evaluación 3:** CRUD web completo con vistas basadas en clases (`ListView`, `DetailView`, `CreateView`, `UpdateView`, `DeleteView`), formularios `ModelForm` con widgets en `forms.py` y navegación entre pantallas.
+- **Esta evaluación (N° 4):** login/logout con las vistas nativas de Django, control de sesiones, `LoginRequiredMixin` + `PermissionRequiredMixin` en todas las vistas, permisos CRUD por **grupos** (Administradores, Operadores, Consultores), API REST protegida con los mismos permisos, configuración segura con `.env` y documentación OpenAPI con **drf-yasg** (Swagger y ReDoc).
 
 ---
 
@@ -18,6 +19,7 @@ El proyecto es acumulativo e incluye:
 | Python | 3.13+ |
 | Django | 6.1 |
 | Django REST Framework | 3.18 |
+| drf-yasg (Swagger / ReDoc, OpenAPI 2.0) | 1.21 |
 | MySQL / MariaDB (WAMP) | 8.x / 11.x |
 | mysqlclient · python-decouple | 2.3 · 3.8 |
 | Bootstrap (Bootswatch Superhero) · DataTables · jQuery | 5.3 · 2.x · 4.0 |
@@ -26,24 +28,29 @@ El proyecto es acumulativo e incluye:
 
 ```
 llanosproyecto/
-├── drf/                    # Motor Django: settings.py (lee .env) y urls.py principal
+├── drf/                    # Motor Django: settings.py (lee .env) y urls.py (incluye Swagger/ReDoc)
 ├── flota/                  # Aplicación
+│   ├── management/commands/crear_grupos.py  # Crea grupos, permisos y usuarios de prueba
+│   ├── permisos.py         # Permisos de la API (DjangoModelPermissions + lectura)
+│   ├── signals.py          # Registro de login / logout / intentos fallidos
 │   ├── models.py           # Modelo de datos y reglas de negocio
 │   ├── validadores.py      # Validación de RUT, patente, teléfono y año
 │   ├── forms.py            # TODOS los formularios (ModelForm + widgets)
-│   ├── views.py            # Vistas CBV del CRUD web + vista pública + panel
+│   ├── views.py            # Vistas CBV del CRUD web (LoginRequired + PermissionRequired) + panel + mi sesión
 │   ├── serializer.py       # Serializers de la API REST
-│   ├── view_sets.py        # ViewSets de la API REST
+│   ├── view_sets.py        # ViewSets de la API REST documentados con drf-yasg
 │   ├── urls.py             # Rutas del CRUD web y Router de la API
 │   ├── admin.py            # Registro en el administrador de Django
 │   ├── tests.py            # Pruebas automatizadas
 │   ├── fixtures/           # Datos iniciales (JSON)
-│   └── templates/          # base.html, bienvenida.html, login y plantillas por entidad
+│   └── templates/          # base.html, bienvenida.html, 403.html, 404.html, login y plantillas por entidad
 ├── static/                 # Bootstrap, DataTables, jQuery
 ├── sql/
 │   ├── 01_crear_base_datos.sql
-│   └── 02_crear_usuario.sql
-├── .env.example            # Plantilla de variables de entorno
+│   ├── 02_crear_usuario.sql
+│   └── 03_consultar_grupos_permisos.sql
+├── .env.example            # Plantilla de variables de entorno (el .env real NO se sube)
+├── .gitignore              # Excluye .env, venv, cachés y bases locales
 ├── requirements.txt
 └── README.md
 ```
@@ -98,46 +105,107 @@ Cada vez que el estado cambia, el sistema crea automáticamente un registro en `
 2. **Base de datos.** Iniciar MySQL (WAMP) y ejecutar como `root`, en este orden:
    - `sql/01_crear_base_datos.sql`: crea la base `control_flota`.
    - `sql/02_crear_usuario.sql`: crea el usuario `flota_user` con permisos sólo sobre esa base.
-3. **Variables de entorno.** Copiar `.env.example` como `.env` y completar los valores (la contraseña debe coincidir con la del script SQL):
+   - `sql/03_consultar_grupos_permisos.sql` (opcional, **después** del paso 4): consultas para verificar grupos, permisos, usuarios y sesiones.
+3. **Variables de entorno.** Copiar `.env.example` como `.env` y completar los valores (la contraseña de la BD debe coincidir con la del script SQL):
    ```
-   SECRET_KEY='...'
-   DEBUG=True
-   ALLOWED_HOSTS=localhost,127.0.0.1
-   DB_ENGINE=django.db.backends.mysql
-   DB_NAME=control_flota
-   DB_USER=flota_user
-   DB_PASSWORD=...
-   DB_HOST=localhost
-   DB_PORT=3306
+   copy .env.example .env
    ```
+   Generar una `SECRET_KEY` propia y pegarla en el `.env`:
+   ```
+   python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+   ```
+   | Variable | Uso |
+   |---|---|
+   | `SECRET_KEY` | Clave criptográfica de Django (firma sesiones y tokens CSRF). Obligatoria, sin valor por defecto. |
+   | `DEBUG`, `ALLOWED_HOSTS` | Modo desarrollo y hosts permitidos. |
+   | `DB_ENGINE`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Conexión a MySQL. |
+   | `SESSION_COOKIE_AGE` | Segundos de inactividad antes de que expire la sesión. |
+   | `USUARIOS_DEMO_PASSWORD` | Contraseña de los usuarios de prueba que crea `crear_grupos`. |
    > `settings.py` fuerza el motor **InnoDB** en la conexión: WAMP trae MyISAM por defecto, que no admite llaves foráneas reales y provoca el error *"Specified key was too long"* al migrar.
 
 4. **Migraciones y datos iniciales**
    ```
    python manage.py migrate
    python manage.py loaddata 01_tipos_vehiculo 02_tipos_mantencion 03_talleres 04_conductores 05_vehiculos 06_historial_inicial
+   python manage.py crear_grupos --usuarios-demo
    python manage.py createsuperuser
    ```
+   `crear_grupos` crea los grupos **Administradores**, **Operadores** y **Consultores**, les asigna sus permisos y, con `--usuarios-demo`, crea los usuarios `admin_flota`, `operador` y `consultor` (contraseña = `USUARIOS_DEMO_PASSWORD` del `.env`).
 5. **Levantar el servidor**
    ```
    python manage.py runserver
    ```
-   Abrir http://127.0.0.1:8000/
+   Abrir http://127.0.0.1:8000/ · Swagger: http://127.0.0.1:8000/swagger/ · ReDoc: http://127.0.0.1:8000/redoc/
 
-6. **Pruebas automatizadas** (opcional, 15 pruebas)
+6. **Pruebas automatizadas** (opcional, 26 pruebas)
    ```
    python manage.py test flota
    ```
 
-## 5. Perfiles de acceso
+## 5. Autenticación, sesiones, permisos y grupos
 
-| Perfil | Acceso |
-|---|---|
-| **Público** (sin sesión) | Sólo la página de bienvenida `/`, con indicadores generales. Cualquier otra ruta redirige al login. |
-| **Operador** (usuario autenticado) | Listar, ver detalle, crear y editar en todas las entidades. Panel de indicadores y API REST. |
-| **Administrador** (`is_staff`) | Todo lo anterior, más **eliminar** registros (`UserPassesTestMixin`) y el admin de Django. |
+### 5.1 Autenticación (login / logout)
 
-Las vistas privadas usan `LoginRequiredMixin`. La API REST exige autenticación (`IsAuthenticated`).
+- Se usan las vistas nativas `django.contrib.auth.views.LoginView` (`/login/`) y `LogoutView` (`/logout/`).
+- El logout se hace por **POST** con token CSRF (botón "Cerrar sesión"), como exige Django 5+.
+- Redirecciones en `settings.py`: `LOGIN_URL = 'login'`, `LOGIN_REDIRECT_URL = 'panel'`, `LOGOUT_REDIRECT_URL = 'bienvenida'`. Si un usuario sin sesión entra a una ruta privada, se redirige a `/login/?next=<ruta>` y, tras ingresar, vuelve a esa ruta.
+- `flota/signals.py` escucha `user_logged_in`, `user_logged_out` y `user_login_failed`: muestra un mensaje al usuario y deja el registro en la **terminal del servidor** (`LOGIN OK usuario=operador grupos=[Operadores] ...`, `LOGOUT ...`, `LOGIN FALLIDO ...`).
+
+### 5.2 Sesiones
+
+| Configuración | Valor | Efecto |
+|---|---|---|
+| `SESSION_ENGINE` | `backends.db` | Las sesiones se guardan en la tabla `django_session`. |
+| `SESSION_COOKIE_AGE` | 3600 (desde `.env`) | La sesión expira tras 1 hora de inactividad. |
+| `SESSION_SAVE_EVERY_REQUEST` | `True` | Cada petición renueva el plazo. |
+| `SESSION_EXPIRE_AT_BROWSER_CLOSE` | `True` | La sesión termina al cerrar el navegador. |
+| `SESSION_COOKIE_HTTPONLY` | `True` | JavaScript no puede leer la cookie `sessionid`. |
+| `SESSION_COOKIE_SECURE` / `CSRF_COOKIE_SECURE` | `True` si `DEBUG=False` | Las cookies sólo viajan por HTTPS en producción. |
+
+La pantalla **Mi sesión** (`/flota/mi_sesion/`, clic en el nombre de usuario) muestra el usuario, sus grupos, el último ingreso, la expiración de la sesión y la lista de **permisos efectivos**.
+
+### 5.3 Permisos en las vistas web (`LoginRequiredMixin` + `PermissionRequiredMixin`)
+
+Django crea cuatro permisos por modelo: `view_`, `add_`, `change_` y `delete_<modelo>`. En `flota/views.py` el mixin `PermisoModeloMixin` (hereda de `PermissionRequiredMixin`) calcula el permiso según la acción de la vista:
+
+| Vista | Mixins | Permiso exigido (ej. vehículos) |
+|---|---|---|
+| `ListView`, `DetailView` | `VerMixin` = `LoginRequiredMixin` + `PermisoModeloMixin` | `flota.view_vehiculo` |
+| `CreateView` | `CrearMixin` | `flota.add_vehiculo` |
+| `UpdateView` | `EditarMixin` | `flota.change_vehiculo` |
+| `DeleteView` | `EliminarMixin` | `flota.delete_vehiculo` |
+| Panel, Mi sesión | `LoginRequiredMixin` | sólo sesión iniciada |
+
+- Sin sesión → redirección a `/login/` (302).
+- Con sesión pero sin permiso → **403** con la plantilla `403.html` ("Acceso denegado").
+- Además, en las plantillas los botones *Agregar*, *Editar* y *Eliminar* sólo aparecen si el usuario tiene el permiso (`{% if perms.flota.add_vehiculo %}`). Ocultar el botón es comodidad; la **restricción real** la hace la vista.
+
+### 5.4 Grupos y perfiles
+
+Los grupos se crean con `python manage.py crear_grupos` (`flota/management/commands/crear_grupos.py`) y se pueden administrar en `/admin/` (Autenticación y autorización → Grupos / Usuarios).
+
+| Permiso | Administradores | Operadores | Consultores |
+|---|---|---|---|
+| Vehículos, conductores, talleres, asignaciones, mantenciones, incidentes | ver · crear · editar · **eliminar** | ver · crear · editar | ver |
+| Tipos de vehículo y tipos de mantención (catálogos) | ver · crear · editar · eliminar | ver | ver |
+| Historial de estados (auditoría) | ver | ver | ver |
+| Usuarios y grupos en `/admin/` | ver · crear · editar usuarios; ver · editar grupos | — | — |
+
+| Usuario de prueba | Grupo | `is_staff` |
+|---|---|---|
+| `admin_flota` | Administradores | Sí (entra a `/admin/`) |
+| `operador` | Operadores | No |
+| `consultor` | Consultores | No |
+
+Nadie (salvo el superusuario) puede crear, editar ni eliminar el historial: es auditoría generada por el sistema. Un usuario **sin grupo** puede iniciar sesión pero recibe 403 en todos los listados.
+
+### 5.5 Seguridad de la configuración
+
+- `SECRET_KEY`, credenciales de la base de datos y la contraseña de los usuarios de prueba se leen del `.env` con **python-decouple** (`config(...)`). `SECRET_KEY` no tiene valor por defecto: si falta, el proyecto no arranca.
+- El `.env` real está en `.gitignore` y **no se sube** a GitHub; el repositorio sólo trae `.env.example` con valores de ejemplo.
+- Los scripts SQL no contienen la contraseña real (usan un marcador que se reemplaza localmente).
+- Las contraseñas de usuarios se guardan con hash (PBKDF2) y se validan con `AUTH_PASSWORD_VALIDATORS`.
+- Protección CSRF en todos los formularios, `X_FRAME_OPTIONS = 'DENY'` y cookies `HttpOnly`.
 
 ## 6. CRUD web con vistas basadas en clases
 
@@ -155,7 +223,7 @@ Todas las rutas están registradas en `flota/urls.py` bajo el prefijo `/flota/`.
 | Incidentes | `incidente/listado_incidentes/` | `…/crear_incidente/` | `…/<pk>/detalle_incidente/` | `…/<pk>/actualizar_incidente/` | `…/<pk>/eliminar_incidente/` |
 | Historial (auditoría) | `historial/listado_historial/` | — * | `historial/<pk>/detalle_historial/` | — * | — * |
 
-Otras rutas: `/` (bienvenida pública), `/login/`, `/logout/`, `/flota/panel/` (indicadores), `/flota/api/` (API REST) y `/admin/`.
+Otras rutas: `/` (bienvenida pública), `/login/`, `/logout/`, `/flota/panel/` (indicadores), `/flota/mi_sesion/`, `/flota/api/` (API REST), `/swagger/`, `/redoc/`, `/swagger.json` y `/admin/`.
 
 **Características del CRUD:**
 
@@ -187,7 +255,17 @@ Todos los formularios están en `forms.py`. Ninguno se define en `views.py`.
 
 ## 8. API REST (acumulativa)
 
-Router DRF en `/flota/api/` (requiere iniciar sesión):
+Router DRF en `/flota/api/`. Requiere iniciar sesión **y** el permiso del modelo (`flota/permisos.py`, clase `PermisosModeloDjango`):
+
+| Método HTTP | Permiso exigido |
+|---|---|
+| GET / HEAD | `flota.view_<modelo>` |
+| POST | `flota.add_<modelo>` |
+| PUT / PATCH | `flota.change_<modelo>` |
+| DELETE | `flota.delete_<modelo>` |
+
+Así la API aplica exactamente los mismos permisos de grupo que el CRUD web (por ejemplo, un *Consultor* recibe 403 al hacer POST).
+
 
 | Endpoint | ViewSet |
 |---|---|
@@ -199,11 +277,27 @@ Router DRF en `/flota/api/` (requiere iniciar sesión):
 | `/flota/api/mantenciones/` | `MantencionViewSet` |
 | `/flota/api/asignaciones/` | `AsignacionViewSet` |
 | `/flota/api/incidentes/` | `IncidenteViewSet` |
+| `/flota/api/vehiculos/{id}/historial/` | Acción extra `historial` de `VehiculoViewSet` |
 | `/flota/api/historial/` | `HistorialEstadoViewSet` (sólo lectura) |
+
+Filtros por parámetros de consulta: `/flota/api/vehiculos/?estado=DISPONIBLE&patente=KX&tipo=1` y `/flota/api/mantenciones/?estado=EN_PROCESO&vehiculo=1&taller=2`.
 
 Los serializers de operaciones ejecutan las mismas reglas de negocio (`Model.clean()`) y registran al usuario en la auditoría.
 
-## 9. Panel de indicadores (`/flota/panel/`)
+## 9. Documentación OpenAPI (drf-yasg)
+
+| Ruta | Contenido |
+|---|---|
+| `/swagger/` | **Swagger UI**: lista todos los endpoints, sus parámetros, cuerpos de petición y respuestas; permite probarlos con *Try it out*. |
+| `/redoc/` | **ReDoc**: la misma especificación en formato de documento de lectura. |
+| `/swagger.json` · `/swagger.yaml` | Especificación OpenAPI 2.0 descargable. |
+
+- Configuración en `drf/urls.py` (`get_schema_view` con título, versión, descripción, contacto y licencia) y en `settings.py` (`SWAGGER_SETTINGS`, `REDOC_SETTINGS`).
+- Cada operación (`list`, `retrieve`, `create`, `update`, `partial_update`, `destroy`) tiene resumen, descripción con el permiso exigido y respuestas documentadas (200/201, 204, 400, 401, 403, 404) mediante `swagger_auto_schema` (decorador `documentar` en `flota/view_sets.py`).
+- Se documentan los parámetros de consulta (filtros) y los campos calculados (`help_text` en los serializers).
+- La documentación es pública, pero los endpoints siguen protegidos: para usar *Try it out* hay que iniciar sesión (botón **Django Login**) o usar **Authorize** con autenticación Basic. Con el usuario `consultor`, un POST devuelve **403**, lo que permite evidenciar la restricción por permisos desde Swagger.
+
+## 10. Panel de indicadores (`/flota/panel/`)
 
 - Vehículos por estado y porcentaje de utilización de la flota.
 - Mantenciones y costo de los últimos 30 días; gasto del año.
@@ -211,6 +305,21 @@ Los serializers de operaciones ejecutan las mismas reglas de negocio (`Model.cle
 - Licencias de conducir y revisiones técnicas por vencer (próximos 30 días).
 - Incidentes abiertos, actividad reciente y usuarios más activos.
 
-## 10. Evidencias
+## 11. Evidencias
 
-Las evidencias de funcionamiento están en [`evidencias.pdf`](evidencias.pdf), junto a este README.
+Las evidencias de funcionamiento están en [`evidencias.pdf`](evidencias.pdf), junto a este README. Cada captura muestra la URL, la página completa y la terminal del servidor con las peticiones HTTP y sus códigos de respuesta:
+
+| # | Evidencia | Cómo obtenerla |
+|---|---|---|
+| 1 | Inicio de sesión | `/login/` con `operador` → redirige a `/flota/panel/`; terminal: `LOGIN OK usuario=operador` y `POST /login/ 302`. |
+| 2 | Cierre de sesión | Botón *Cerrar sesión* → `/`; terminal: `LOGOUT` y `POST /logout/ 302`. |
+| 3 | Protección sin sesión | Abrir `/flota/vehiculo/listado_vehiculos/` sin sesión → `302` a `/login/?next=...`. |
+| 4 | Acceso autorizado | `operador` en `/flota/vehiculo/crear_vehiculo/` → `200`. |
+| 5 | Acceso denegado por permisos | `consultor` en `/flota/vehiculo/crear_vehiculo/` u `operador` en `.../eliminar_vehiculo/` → página 403 y `GET ... 403` en la terminal. |
+| 6 | API con permisos | `consultor`: GET `/flota/api/vehiculos/` → 200; POST desde Swagger → 403. |
+| 7 | Administración de grupos | `/admin/auth/group/` con los 3 grupos y el detalle de permisos de uno. |
+| 8 | Administración de usuarios/permisos | `/admin/auth/user/<id>/change/` mostrando grupo y permisos; `/flota/mi_sesion/`. |
+| 9 | Swagger operativo | `/swagger/` con endpoints, parámetros y respuestas. |
+| 10 | ReDoc operativo | `/redoc/`. |
+| 11 | Variables de entorno | `.env.example`, `.gitignore` y `settings.py` (sin secretos en el código). |
+
