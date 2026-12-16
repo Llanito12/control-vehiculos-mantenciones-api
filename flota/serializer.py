@@ -51,7 +51,8 @@ class TipoMantencionSerializer(serializers.ModelSerializer):
 
 
 class ConductorSerializer(serializers.ModelSerializer):
-    licencia_vigente = serializers.BooleanField(read_only=True)
+    licencia_vigente = serializers.BooleanField(
+        read_only=True, help_text='Calculado: indica si la licencia no está vencida.')
 
     class Meta:
         model = mo.Conductor
@@ -65,8 +66,11 @@ class TallerSerializer(serializers.ModelSerializer):
 
 
 class VehiculoSerializer(ValidacionModeloMixin, serializers.ModelSerializer):
-    estado = serializers.CharField(read_only=True)
-    tipo_nombre = serializers.CharField(source='tipo.nombre', read_only=True)
+    estado = serializers.CharField(
+        read_only=True,
+        help_text='Calculado por el sistema: DISPONIBLE, ASIGNADO, EN_MANTENCION o FUERA_SERVICIO.')
+    tipo_nombre = serializers.CharField(source='tipo.nombre', read_only=True,
+                                        help_text='Nombre del tipo de vehículo.')
 
     class Meta:
         model = mo.Vehiculo
@@ -74,8 +78,9 @@ class VehiculoSerializer(ValidacionModeloMixin, serializers.ModelSerializer):
 
 
 class HistorialEstadoSerializer(serializers.ModelSerializer):
-    patente = serializers.CharField(source='vehiculo.patente', read_only=True)
-    usuario = serializers.StringRelatedField()
+    patente = serializers.CharField(source='vehiculo.patente', read_only=True,
+                                    help_text='Patente del vehículo.')
+    usuario = serializers.StringRelatedField(help_text='Usuario que provocó el cambio de estado.')
 
     class Meta:
         model = mo.HistorialEstado
@@ -83,7 +88,8 @@ class HistorialEstadoSerializer(serializers.ModelSerializer):
 
 
 class AsignacionSerializer(ValidacionModeloMixin, serializers.ModelSerializer):
-    activa = serializers.BooleanField(read_only=True)
+    activa = serializers.BooleanField(read_only=True,
+                                      help_text='Calculado: la asignación aún no tiene fecha de fin.')
 
     class Meta:
         model = mo.Asignacion
