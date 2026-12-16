@@ -59,3 +59,9 @@ class HistorialEstadoAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+# Encabezados del sitio de administración (gestión de usuarios, grupos y permisos)
+admin.site.site_header = 'FlotaControl · Administración'
+admin.site.site_title = 'FlotaControl'
+admin.site.index_title = 'Usuarios, grupos, permisos y datos de la flota'
