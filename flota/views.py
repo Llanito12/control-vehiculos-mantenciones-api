@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Count, Q, Sum
 from django.db.models.deletion import ProtectedError
@@ -45,7 +45,30 @@ class ContextoMixin:
         return contexto
 
 
-class FormularioMixin(LoginRequiredMixin, SuccessMessageMixin, ContextoMixin):
+class PermisoModeloMixin(PermissionRequiredMixin):
+    """Calcula automáticamente el permiso CRUD de Django que exige la vista.
+
+    Django crea 4 permisos por modelo: view_, add_, change_ y delete_<modelo>.
+    Cada vista indica su ``accion`` y este mixin arma el nombre completo, por
+    ejemplo ``flota.change_vehiculo``. Si el usuario:
+      * no ha iniciado sesión  -> se redirige al login (LOGIN_URL);
+      * no tiene el permiso    -> recibe HTTP 403 (plantilla 403.html).
+    """
+    accion = 'view'
+
+    def get_permission_required(self):
+        if self.permission_required:          # permiso escrito a mano en la vista
+            return super().get_permission_required()
+        opciones = self.model._meta
+        return (f'{opciones.app_label}.{self.accion}_{opciones.model_name}',)
+
+
+class VerMixin(LoginRequiredMixin, PermisoModeloMixin):
+    """ListView / DetailView: exige sesión iniciada y permiso ``view_<modelo>``."""
+    accion = 'view'
+
+
+class FormularioMixin(LoginRequiredMixin, PermisoModeloMixin, SuccessMessageMixin, ContextoMixin):
     """Base para CreateView / UpdateView: registra el usuario para la auditoría."""
     template_name = 'flota/comun/formulario.html'
 
@@ -54,13 +77,21 @@ class FormularioMixin(LoginRequiredMixin, SuccessMessageMixin, ContextoMixin):
         return super().form_valid(form)
 
 
-class EliminarMixin(LoginRequiredMixin, UserPassesTestMixin, ContextoMixin):
-    """Base para DeleteView: pide confirmación, sólo para perfil administrador (staff)
-    y controla los registros protegidos por llaves foráneas."""
-    template_name = 'flota/comun/eliminar.html'
+class CrearMixin(FormularioMixin):
+    """CreateView: exige permiso ``add_<modelo>``."""
+    accion = 'add'
 
-    def test_func(self):
-        return self.request.user.is_staff
+
+class EditarMixin(FormularioMixin):
+    """UpdateView: exige permiso ``change_<modelo>``."""
+    accion = 'change'
+
+
+class EliminarMixin(LoginRequiredMixin, PermisoModeloMixin, ContextoMixin):
+    """Base para DeleteView: exige permiso ``delete_<modelo>``, pide confirmación
+    y controla los registros protegidos por llaves foráneas."""
+    accion = 'delete'
+    template_name = 'flota/comun/eliminar.html'
 
     def form_valid(self, form):
         self.object._usuario = self.request.user
@@ -136,7 +167,7 @@ class Panel(LoginRequiredMixin, TemplateView):
 # Tipos de vehículo
 # ---------------------------------------------------------------------------
 
-class ListadoTiposVehiculo(LoginRequiredMixin, ListView):
+class ListadoTiposVehiculo(VerMixin, ListView):
     model = mo.TipoVehiculo
     template_name = 'flota/tipo_vehiculo/lista_tipos_vehiculo.html'
 
@@ -144,13 +175,13 @@ class ListadoTiposVehiculo(LoginRequiredMixin, ListView):
         return mo.TipoVehiculo.objects.annotate(cantidad=Count('vehiculos'))
 
 
-class DetalleTipoVehiculo(LoginRequiredMixin, DetailView):
+class DetalleTipoVehiculo(VerMixin, DetailView):
     model = mo.TipoVehiculo
     template_name = 'flota/tipo_vehiculo/detalle_tipo_vehiculo.html'
     context_object_name = 'tipo'
 
 
-class CrearTipoVehiculo(FormularioMixin, CreateView):
+class CrearTipoVehiculo(CrearMixin, CreateView):
     model = mo.TipoVehiculo
     form_class = fo.FormularioTipoVehiculo
     titulo = 'Registrar tipo de vehículo'
@@ -159,7 +190,7 @@ class CrearTipoVehiculo(FormularioMixin, CreateView):
     success_message = 'Tipo de vehículo "%(nombre)s" creado correctamente.'
 
 
-class ActualizarTipoVehiculo(FormularioMixin, UpdateView):
+class ActualizarTipoVehiculo(EditarMixin, UpdateView):
     model = mo.TipoVehiculo
     form_class = fo.FormularioTipoVehiculo
     titulo = 'Editar tipo de vehículo'
@@ -179,7 +210,7 @@ class EliminarTipoVehiculo(EliminarMixin, DeleteView):
 # Vehículos
 # ---------------------------------------------------------------------------
 
-class ListadoVehiculos(LoginRequiredMixin, ListView):
+class ListadoVehiculos(VerMixin, ListView):
     model = mo.Vehiculo
     template_name = 'flota/vehiculo/lista_vehiculos.html'
 
@@ -204,7 +235,7 @@ class ListadoVehiculos(LoginRequiredMixin, ListView):
         return contexto
 
 
-class DetalleVehiculo(LoginRequiredMixin, DetailView):
+class DetalleVehiculo(VerMixin, DetailView):
     model = mo.Vehiculo
     template_name = 'flota/vehiculo/detalle_vehiculo.html'
     context_object_name = 'vehiculo'
@@ -221,7 +252,7 @@ class DetalleVehiculo(LoginRequiredMixin, DetailView):
         return contexto
 
 
-class CrearVehiculo(FormularioMixin, CreateView):
+class CrearVehiculo(CrearMixin, CreateView):
     model = mo.Vehiculo
     form_class = fo.FormularioVehiculo
     titulo = 'Registrar vehículo'
@@ -230,7 +261,7 @@ class CrearVehiculo(FormularioMixin, CreateView):
     success_message = 'Vehículo %(patente)s registrado correctamente.'
 
 
-class ActualizarVehiculo(FormularioMixin, UpdateView):
+class ActualizarVehiculo(EditarMixin, UpdateView):
     model = mo.Vehiculo
     form_class = fo.FormularioVehiculo
     titulo = 'Editar vehículo'
@@ -250,18 +281,18 @@ class EliminarVehiculo(EliminarMixin, DeleteView):
 # Conductores
 # ---------------------------------------------------------------------------
 
-class ListadoConductores(LoginRequiredMixin, ListView):
+class ListadoConductores(VerMixin, ListView):
     model = mo.Conductor
     template_name = 'flota/conductor/lista_conductores.html'
 
 
-class DetalleConductor(LoginRequiredMixin, DetailView):
+class DetalleConductor(VerMixin, DetailView):
     model = mo.Conductor
     template_name = 'flota/conductor/detalle_conductor.html'
     context_object_name = 'conductor'
 
 
-class CrearConductor(FormularioMixin, CreateView):
+class CrearConductor(CrearMixin, CreateView):
     model = mo.Conductor
     form_class = fo.FormularioConductor
     titulo = 'Registrar conductor'
@@ -270,7 +301,7 @@ class CrearConductor(FormularioMixin, CreateView):
     success_message = 'Conductor %(nombres)s %(apellidos)s registrado correctamente.'
 
 
-class ActualizarConductor(FormularioMixin, UpdateView):
+class ActualizarConductor(EditarMixin, UpdateView):
     model = mo.Conductor
     form_class = fo.FormularioConductor
     titulo = 'Editar conductor'
@@ -290,7 +321,7 @@ class EliminarConductor(EliminarMixin, DeleteView):
 # Talleres
 # ---------------------------------------------------------------------------
 
-class ListadoTalleres(LoginRequiredMixin, ListView):
+class ListadoTalleres(VerMixin, ListView):
     model = mo.Taller
     template_name = 'flota/taller/lista_talleres.html'
 
@@ -300,13 +331,13 @@ class ListadoTalleres(LoginRequiredMixin, ListView):
             gasto=Sum('mantenciones__costo', filter=~Q(mantenciones__estado=mo.Mantencion.CANCELADA)))
 
 
-class DetalleTaller(LoginRequiredMixin, DetailView):
+class DetalleTaller(VerMixin, DetailView):
     model = mo.Taller
     template_name = 'flota/taller/detalle_taller.html'
     context_object_name = 'taller'
 
 
-class CrearTaller(FormularioMixin, CreateView):
+class CrearTaller(CrearMixin, CreateView):
     model = mo.Taller
     form_class = fo.FormularioTaller
     titulo = 'Registrar taller'
@@ -315,7 +346,7 @@ class CrearTaller(FormularioMixin, CreateView):
     success_message = 'Taller "%(nombre)s" registrado correctamente.'
 
 
-class ActualizarTaller(FormularioMixin, UpdateView):
+class ActualizarTaller(EditarMixin, UpdateView):
     model = mo.Taller
     form_class = fo.FormularioTaller
     titulo = 'Editar taller'
@@ -335,7 +366,7 @@ class EliminarTaller(EliminarMixin, DeleteView):
 # Tipos de mantención
 # ---------------------------------------------------------------------------
 
-class ListadoTiposMantencion(LoginRequiredMixin, ListView):
+class ListadoTiposMantencion(VerMixin, ListView):
     model = mo.TipoMantencion
     template_name = 'flota/tipo_mantencion/lista_tipos_mantencion.html'
 
@@ -343,13 +374,13 @@ class ListadoTiposMantencion(LoginRequiredMixin, ListView):
         return mo.TipoMantencion.objects.annotate(cantidad=Count('mantenciones'))
 
 
-class DetalleTipoMantencion(LoginRequiredMixin, DetailView):
+class DetalleTipoMantencion(VerMixin, DetailView):
     model = mo.TipoMantencion
     template_name = 'flota/tipo_mantencion/detalle_tipo_mantencion.html'
     context_object_name = 'tipo'
 
 
-class CrearTipoMantencion(FormularioMixin, CreateView):
+class CrearTipoMantencion(CrearMixin, CreateView):
     model = mo.TipoMantencion
     form_class = fo.FormularioTipoMantencion
     titulo = 'Registrar tipo de mantención'
@@ -358,7 +389,7 @@ class CrearTipoMantencion(FormularioMixin, CreateView):
     success_message = 'Tipo de mantención "%(nombre)s" creado correctamente.'
 
 
-class ActualizarTipoMantencion(FormularioMixin, UpdateView):
+class ActualizarTipoMantencion(EditarMixin, UpdateView):
     model = mo.TipoMantencion
     form_class = fo.FormularioTipoMantencion
     titulo = 'Editar tipo de mantención'
@@ -378,7 +409,7 @@ class EliminarTipoMantencion(EliminarMixin, DeleteView):
 # Mantenciones
 # ---------------------------------------------------------------------------
 
-class ListadoMantenciones(LoginRequiredMixin, ListView):
+class ListadoMantenciones(VerMixin, ListView):
     model = mo.Mantencion
     template_name = 'flota/mantencion/lista_mantenciones.html'
 
@@ -407,13 +438,13 @@ class ListadoMantenciones(LoginRequiredMixin, ListView):
         return contexto
 
 
-class DetalleMantencion(LoginRequiredMixin, DetailView):
+class DetalleMantencion(VerMixin, DetailView):
     model = mo.Mantencion
     template_name = 'flota/mantencion/detalle_mantencion.html'
     context_object_name = 'mantencion'
 
 
-class CrearMantencion(FormularioMixin, CreateView):
+class CrearMantencion(CrearMixin, CreateView):
     model = mo.Mantencion
     form_class = fo.FormularioMantencion
     titulo = 'Registrar mantención'
@@ -429,7 +460,7 @@ class CrearMantencion(FormularioMixin, CreateView):
         return inicial
 
 
-class ActualizarMantencion(FormularioMixin, UpdateView):
+class ActualizarMantencion(EditarMixin, UpdateView):
     model = mo.Mantencion
     form_class = fo.FormularioMantencion
     titulo = 'Editar mantención'
@@ -449,7 +480,7 @@ class EliminarMantencion(EliminarMixin, DeleteView):
 # Asignaciones vehículo - conductor
 # ---------------------------------------------------------------------------
 
-class ListadoAsignaciones(LoginRequiredMixin, ListView):
+class ListadoAsignaciones(VerMixin, ListView):
     model = mo.Asignacion
     template_name = 'flota/asignacion/lista_asignaciones.html'
 
@@ -457,13 +488,13 @@ class ListadoAsignaciones(LoginRequiredMixin, ListView):
         return mo.Asignacion.objects.select_related('vehiculo', 'conductor')
 
 
-class DetalleAsignacion(LoginRequiredMixin, DetailView):
+class DetalleAsignacion(VerMixin, DetailView):
     model = mo.Asignacion
     template_name = 'flota/asignacion/detalle_asignacion.html'
     context_object_name = 'asignacion'
 
 
-class CrearAsignacion(FormularioMixin, CreateView):
+class CrearAsignacion(CrearMixin, CreateView):
     model = mo.Asignacion
     form_class = fo.FormularioAsignacion
     titulo = 'Asignar vehículo a conductor'
@@ -478,7 +509,7 @@ class CrearAsignacion(FormularioMixin, CreateView):
         return inicial
 
 
-class ActualizarAsignacion(FormularioMixin, UpdateView):
+class ActualizarAsignacion(EditarMixin, UpdateView):
     model = mo.Asignacion
     form_class = fo.FormularioAsignacion
     titulo = 'Editar / cerrar asignación'
@@ -498,7 +529,7 @@ class EliminarAsignacion(EliminarMixin, DeleteView):
 # Incidentes
 # ---------------------------------------------------------------------------
 
-class ListadoIncidentes(LoginRequiredMixin, ListView):
+class ListadoIncidentes(VerMixin, ListView):
     model = mo.Incidente
     template_name = 'flota/incidente/lista_incidentes.html'
 
@@ -506,13 +537,13 @@ class ListadoIncidentes(LoginRequiredMixin, ListView):
         return mo.Incidente.objects.select_related('vehiculo', 'conductor')
 
 
-class DetalleIncidente(LoginRequiredMixin, DetailView):
+class DetalleIncidente(VerMixin, DetailView):
     model = mo.Incidente
     template_name = 'flota/incidente/detalle_incidente.html'
     context_object_name = 'incidente'
 
 
-class CrearIncidente(FormularioMixin, CreateView):
+class CrearIncidente(CrearMixin, CreateView):
     model = mo.Incidente
     form_class = fo.FormularioIncidente
     titulo = 'Registrar incidente'
@@ -521,7 +552,7 @@ class CrearIncidente(FormularioMixin, CreateView):
     success_message = 'Incidente registrado correctamente.'
 
 
-class ActualizarIncidente(FormularioMixin, UpdateView):
+class ActualizarIncidente(EditarMixin, UpdateView):
     model = mo.Incidente
     form_class = fo.FormularioIncidente
     titulo = 'Editar incidente'
@@ -541,7 +572,7 @@ class EliminarIncidente(EliminarMixin, DeleteView):
 # Historial de estados (auditoría): sólo lectura, ver justificación en README
 # ---------------------------------------------------------------------------
 
-class ListadoHistorial(LoginRequiredMixin, ListView):
+class ListadoHistorial(VerMixin, ListView):
     model = mo.HistorialEstado
     template_name = 'flota/historial/lista_historial.html'
 
@@ -549,7 +580,29 @@ class ListadoHistorial(LoginRequiredMixin, ListView):
         return mo.HistorialEstado.objects.select_related('vehiculo', 'usuario')
 
 
-class DetalleHistorial(LoginRequiredMixin, DetailView):
+class DetalleHistorial(VerMixin, DetailView):
     model = mo.HistorialEstado
     template_name = 'flota/historial/detalle_historial.html'
     context_object_name = 'registro'
+
+
+# ---------------------------------------------------------------------------
+# Sesión del usuario: datos de la sesión, grupos y permisos efectivos
+# ---------------------------------------------------------------------------
+
+class MiSesion(LoginRequiredMixin, TemplateView):
+    """Muestra la información de la sesión actual (sólo usuarios autenticados)."""
+    template_name = 'flota/mi_sesion.html'
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        sesion = self.request.session
+        usuario = self.request.user
+        contexto['grupos'] = usuario.groups.all()
+        contexto['permisos'] = sorted(usuario.get_all_permissions())
+        contexto['sesion_clave'] = (sesion.session_key or '')[:8]
+        contexto['sesion_expira'] = sesion.get_expiry_date()
+        contexto['sesion_segundos'] = sesion.get_expiry_age()
+        contexto['expira_al_cerrar'] = sesion.get_expire_at_browser_close()
+        contexto['ultimo_ingreso'] = usuario.last_login
+        return contexto

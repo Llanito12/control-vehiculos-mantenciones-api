@@ -3,7 +3,7 @@
 {% block contenido %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h3><i class="bi bi-person-badge"></i> Conductores</h3>
-    <a href="{% url 'crear_conductor' %}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Agregar conductor</a>
+    {% if perms.flota.add_conductor %}<a href="{% url 'crear_conductor' %}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Agregar conductor</a>{% endif %}
 </div>
 <div class="card shadow-sm"><div class="card-body">
 <table class="table table-striped table-hover" id="tabla">
@@ -17,7 +17,7 @@
             <td>{{ c.clase_licencia }}</td>
             <td data-order="{{ c.vencimiento_licencia|date:'Y-m-d' }}">{{ c.vencimiento_licencia|date:'d/m/Y' }} {% if not c.licencia_vigente %}<span class="badge bg-danger">Vencida</span>{% endif %}</td>
             <td>{% if c.habilitado %}<span class="badge bg-success">Habilitado</span>{% else %}<span class="badge bg-secondary">Deshabilitado</span>{% endif %}</td>
-            <td>{% include 'flota/comun/acciones.html' with objeto=c detalle='detalle_conductor' editar='actualizar_conductor' eliminar='eliminar_conductor' %}</td>
+            <td>{% include 'flota/comun/acciones.html' with objeto=c modelo='conductor' detalle='detalle_conductor' editar='actualizar_conductor' eliminar='eliminar_conductor' %}</td>
         </tr>
         {% endfor %}
     </tbody>

@@ -18,8 +18,8 @@
             <dt class="col-sm-3">Actualizado</dt><dd class="col-sm-9">{{ tipo.updated_at|date:'d/m/Y H:i' }}</dd>
         </dl>
         <a href="{% url 'listado_tipos_vehiculo' %}" class="btn btn-info"><i class="bi bi-arrow-left"></i> Volver</a>
-        <a href="{% url 'actualizar_tipo_vehiculo' tipo.pk %}" class="btn btn-success"><i class="bi bi-pencil-fill"></i> Editar</a>
-        {% if user.is_staff %}<a href="{% url 'eliminar_tipo_vehiculo' tipo.pk %}" class="btn btn-danger"><i class="bi bi-trash3-fill"></i> Eliminar</a>{% endif %}
+        {% if perms.flota.change_tipovehiculo %}<a href="{% url 'actualizar_tipo_vehiculo' tipo.pk %}" class="btn btn-success"><i class="bi bi-pencil-fill"></i> Editar</a>{% endif %}
+        {% if perms.flota.delete_tipovehiculo %}<a href="{% url 'eliminar_tipo_vehiculo' tipo.pk %}" class="btn btn-danger"><i class="bi bi-trash3-fill"></i> Eliminar</a>{% endif %}
     </div>
 </div>
 <h5>Vehículos de este tipo</h5>

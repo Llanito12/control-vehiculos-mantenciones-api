@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Mi sesión{% endblock %}
+
+{% block contenido %}
+<h3 class="mb-3"><i class="bi bi-person-badge"></i> Mi sesión</h3>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><h5 class="mb-0">Usuario y sesión</h5></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Usuario</dt><dd class="col-sm-7">{{ user.username }}</dd>
+                    <dt class="col-sm-5">Nombre</dt><dd class="col-sm-7">{{ user.get_full_name|default:'—' }}</dd>
+                    <dt class="col-sm-5">Superusuario</dt><dd class="col-sm-7">{{ user.is_superuser|yesno:'Sí,No' }}</dd>
+                    <dt class="col-sm-5">Acceso al admin</dt><dd class="col-sm-7">{{ user.is_staff|yesno:'Sí (is_staff),No' }}</dd>
+                    <dt class="col-sm-5">Grupos</dt>
+                    <dd class="col-sm-7">{% for g in grupos %}<span class="badge bg-primary">{{ g.name }}</span> {% empty %}—{% endfor %}</dd>
+                    <dt class="col-sm-5">Último ingreso</dt><dd class="col-sm-7">{{ ultimo_ingreso|date:'d/m/Y H:i:s' }}</dd>
+                    <dt class="col-sm-5">Sesión (id)</dt><dd class="col-sm-7"><code>{{ sesion_clave }}…</code></dd>
+                    <dt class="col-sm-5">Expira por inactividad</dt><dd class="col-sm-7">{{ sesion_expira|date:'d/m/Y H:i:s' }} ({{ sesion_segundos }} s)</dd>
+                    <dt class="col-sm-5">Expira al cerrar navegador</dt><dd class="col-sm-7">{{ expira_al_cerrar|yesno:'Sí,No' }}</dd>
+                </dl>
+            </div>
+            <div class="card-footer">
+                <form action="{% url 'logout' %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-box-arrow-right"></i> Cerrar sesión</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><h5 class="mb-0">Permisos efectivos ({{ permisos|length }})</h5></div>
+            <div class="card-body" style="max-height: 420px; overflow-y: auto;">
+                {% if user.is_superuser %}
+                <div class="alert alert-warning py-2">El superusuario tiene todos los permisos automáticamente.</div>
+                {% endif %}
+                <ul class="list-unstyled mb-0">
+                    {% for p in permisos %}<li><code>{{ p }}</code></li>{% empty %}<li class="text-muted">Sin permisos asignados.</li>{% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

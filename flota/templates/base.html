@@ -73,17 +73,36 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{% url 'listado_historial' %}"><i class="bi bi-clock-history"></i> Auditoría</a>
                     </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-braces"></i> API</a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{% url 'api-root' %}">API navegable (DRF)</a></li>
+                            <li><a class="dropdown-item" href="{% url 'schema-swagger-ui' %}">Documentación Swagger</a></li>
+                            <li><a class="dropdown-item" href="{% url 'schema-redoc' %}">Documentación ReDoc</a></li>
+                        </ul>
+                    </li>
+                    {% if user.is_staff %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'api-root' %}"><i class="bi bi-braces"></i> API</a>
+                        <a class="nav-link" href="{% url 'admin:index' %}"><i class="bi bi-shield-lock"></i> Administración</a>
+                    </li>
+                    {% endif %}
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'schema-swagger-ui' %}"><i class="bi bi-braces"></i> Swagger</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'schema-redoc' %}"><i class="bi bi-book"></i> ReDoc</a>
                     </li>
                     {% endif %}
                 </ul>
 
                 {% if user.is_authenticated %}
-                <span class="navbar-text me-3">
+                <a class="navbar-text me-3 text-decoration-none" href="{% url 'mi_sesion' %}" title="Ver mi sesión y permisos">
                     <i class="bi bi-person-circle"></i> {{ user.username }}
-                    {% if user.is_staff %}<span class="badge bg-light text-primary">Administrador</span>{% else %}<span class="badge bg-light text-secondary">Operador</span>{% endif %}
-                </span>
+                    {% if user.is_superuser %}<span class="badge bg-light text-danger">Superusuario</span>{% endif %}
+                    {% for grupo in user.groups.all %}<span class="badge bg-light text-primary">{{ grupo.name }}</span>{% empty %}{% if not user.is_superuser %}<span class="badge bg-light text-secondary">Sin grupo</span>{% endif %}{% endfor %}
+                </a>
                 <form action="{% url 'logout' %}" method="post" class="d-inline">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-secondary btn-sm">Cerrar sesión <i class="bi bi-box-arrow-right"></i></button>

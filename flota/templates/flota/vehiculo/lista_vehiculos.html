@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h3><i class="bi bi-car-front"></i> Vehículos</h3>
-    <a href="{% url 'crear_vehiculo' %}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Agregar vehículo</a>
+    {% if perms.flota.add_vehiculo %}<a href="{% url 'crear_vehiculo' %}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Agregar vehículo</a>{% endif %}
 </div>
 
 <form method="get" class="card card-body shadow-sm mb-3">
@@ -31,7 +31,7 @@
             <td>{{ v.tipo }}</td>
             <td data-order="{{ v.kilometraje }}">{{ v.kilometraje|intcomma }} km</td>
             <td>{% include 'flota/comun/badge_estado.html' with estado=v.estado %}{% if not v.habilitado %} <span class="badge bg-secondary">Deshabilitado</span>{% endif %}</td>
-            <td>{% include 'flota/comun/acciones.html' with objeto=v detalle='detalle_vehiculo' editar='actualizar_vehiculo' eliminar='eliminar_vehiculo' %}</td>
+            <td>{% include 'flota/comun/acciones.html' with objeto=v modelo='vehiculo' detalle='detalle_vehiculo' editar='actualizar_vehiculo' eliminar='eliminar_vehiculo' %}</td>
         </tr>
         {% endfor %}
     </tbody>

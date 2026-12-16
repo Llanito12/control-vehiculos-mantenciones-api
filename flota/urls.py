@@ -20,6 +20,7 @@ urlpatterns = [
     path('api/', include(enrutador.urls)),
 
     path('panel/', views.Panel.as_view(), name='panel'),
+    path('mi_sesion/', views.MiSesion.as_view(), name='mi_sesion'),
 
     path('tipo_vehiculo/listado_tipos_vehiculo/', views.ListadoTiposVehiculo.as_view(), name='listado_tipos_vehiculo'),
     path('tipo_vehiculo/crear_tipo_vehiculo/', views.CrearTipoVehiculo.as_view(), name='crear_tipo_vehiculo'),

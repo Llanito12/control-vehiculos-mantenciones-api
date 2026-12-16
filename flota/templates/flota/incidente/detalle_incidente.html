@@ -21,8 +21,8 @@
             <dt class="col-sm-3">Resolución</dt><dd class="col-sm-9">{{ incidente.fecha_resolucion|date:'d/m/Y'|default:'Pendiente' }}</dd>
         </dl>
         <a href="{% url 'listado_incidentes' %}" class="btn btn-info"><i class="bi bi-arrow-left"></i> Volver</a>
-        <a href="{% url 'actualizar_incidente' incidente.pk %}" class="btn btn-success"><i class="bi bi-pencil-fill"></i> Editar</a>
-        {% if user.is_staff %}<a href="{% url 'eliminar_incidente' incidente.pk %}" class="btn btn-danger"><i class="bi bi-trash3-fill"></i> Eliminar</a>{% endif %}
+        {% if perms.flota.change_incidente %}<a href="{% url 'actualizar_incidente' incidente.pk %}" class="btn btn-success"><i class="bi bi-pencil-fill"></i> Editar</a>{% endif %}
+        {% if perms.flota.delete_incidente %}<a href="{% url 'eliminar_incidente' incidente.pk %}" class="btn btn-danger"><i class="bi bi-trash3-fill"></i> Eliminar</a>{% endif %}
     </div>
 </div>
 {% endblock %}
